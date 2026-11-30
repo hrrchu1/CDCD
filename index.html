@@ -816,7 +816,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1125-2</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1130-1</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -1875,13 +1875,13 @@ async function pushAvatarsToSb(){
 
 const LEAVE_TYPES = {
   off:     {label:'휴무',    color:'#707070', bg:'#ededed', icon:''},
-  offday:  {label:'오프데이', color:'#707070', bg:'#ededed', icon:''},
+  offday:  {label:'오프데이', short:'off', color:'#707070', bg:'#ededed', icon:''},
   checkup: {label:'검진',    color:'#707070', bg:'#ededed', icon:''},
   refresh: {label:'리프레쉬', color:'#707070', bg:'#ededed', icon:''},
-  lecture: {label:'오전특강', color:'#707070', bg:'#ededed', icon:'', half:true}, // 기존 '특강' 데이터도 이 키 사용 (위 반칸 표시라 오전형)
-  lecturepm:   {label:'오후특강', color:'#707070', bg:'#ededed', icon:'', half:true, pm:true},
-  lecturefull: {label:'종일특강', color:'#707070', bg:'#ededed', icon:''},
-  halfam:  {label:'오전반차', color:'#707070', bg:'#ededed', icon:'', half:true},
+  lecture: {label:'오전특강', short:'오전', color:'#707070', bg:'#ededed', icon:'', half:true}, // 기존 '특강' 데이터도 이 키 사용 (위 반칸 표시라 오전형)
+  lecturepm:   {label:'오후특강', short:'오후', color:'#707070', bg:'#ededed', icon:'', half:true, pm:true},
+  lecturefull: {label:'종일특강', short:'종일', color:'#707070', bg:'#ededed', icon:''},
+  halfam:  {label:'오전반차', short:'오전', color:'#707070', bg:'#ededed', icon:'', half:true},
   halfpm:  {label:'오후반차', color:'#707070', bg:'#ededed', icon:'', half:true, pm:true},
   halfday: {label:'반차',    color:'#707070', bg:'#ededed', icon:'', half:true}, // legacy: 기존 데이터 호환용 (선택 목록에서는 제외)
 };
@@ -5077,7 +5077,7 @@ function renderTable(){
               onclick="leaveClick(event,'${person.id}',${li})"
               >
               <div class="lv-fill" style="background:${lt.bg};color:${lt.color}">
-                ${lvS?`<span class="lv-icon">${lt.icon}</span><span class="lv-lbl">${lt.label}</span>`:''}
+                ${lvS?`<span class="lv-icon">${lt.icon}</span><span class="lv-lbl">${lt.short||lt.label}</span>`:''}
               </div>
               ${msHtml?`<div style="position:absolute;bottom:3px;left:2px;right:2px;display:flex;flex-direction:column;gap:2px;pointer-events:none">${msHtml}</div>`:''}
               <div class="bub"></div>
@@ -5146,7 +5146,7 @@ function renderTable(){
               const lvS=n===dn(lv.start), lvE=n===dn(lv.end);
               lvOverlay=`<div class="lvov" onclick="event.stopPropagation();leaveClick(event,'${person.id}',${li})"
                 style="position:absolute;top:${msH}px;bottom:0;left:0;right:0;display:flex;align-items:center;${lvS&&lvE?'justify-content:center;':''}color:#fff;text-shadow:0 0 2px rgba(0,0,0,.4);z-index:5;cursor:pointer;overflow:visible">
-                ${lvS?`<span class="lv-lbl" style="flex-shrink:0;overflow:visible;${lvS&&lvE?'padding:0;font-size:10px;letter-spacing:-.3px':''}">${_lt.label}</span>`:''}
+                ${lvS?`<span class="lv-lbl" style="flex-shrink:0;overflow:visible;${lvS&&lvE?'padding:0;font-size:10px;letter-spacing:-.3px':''}">${_lt.short||_lt.label}</span>`:''}
               </div>`;
             }
             const cls=`cell bar${isToday?' today':''}${isHolCell?' holiday-cell':''}${!dow||dow===6?' wknd':''}${isWeekStart?' week-start':''}`;
