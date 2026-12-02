@@ -334,6 +334,7 @@ a[href]{pointer-events:auto!important;cursor:pointer!important}
 #cmod .status-btn:hover{border-color:var(--bd3,#c7c7c7)}
 #cmod .status-btn.active{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 #cmod .status-btn.active[data-status="wip"]{background:var(--key);border-color:var(--key2);color:#171717}
+#cmod #cm-kind-btns .status-btn{padding:3px 9px}
 #cmod .date-spinner input[type=number]{font-size:13px;padding:5px 0;width:38px!important}
 #cmod .fg .date-spinner input.ds-quick{font-size:13px;padding:5px 0;width:44px!important;flex-basis:44px!important}
 #cmod .fg input[type=text]{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
@@ -816,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1202-2</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1202-3</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -1311,7 +1312,7 @@ td.cell.leave{border-right-color:transparent}
     <div class="fg"><label>일정 제목 <span style="font-size:13px;color:var(--tx3)">(없으면 프로젝트명 표시)</span></label><input type="text" id="cm-rtitle" placeholder="예: 러프 시안 작업" onkeydown="if(event.key==='Enter')event.preventDefault()"></div>
     <div class="fg"><label>종류</label>
       <input type="hidden" id="cm-kind">
-      <div id="cm-kind-btns" style="display:flex;gap:6px;flex-wrap:wrap">
+      <div id="cm-kind-btns" style="display:flex;gap:4px;flex-wrap:wrap">
         <button type="button" class="status-btn" data-kind="이미지" onclick="setCmKind(this.dataset.kind)">이미지</button>
         <button type="button" class="status-btn" data-kind="영상" onclick="setCmKind(this.dataset.kind)">영상</button>
         <button type="button" class="status-btn" data-kind="플레이어블" onclick="setCmKind(this.dataset.kind)">플레이어블</button>
