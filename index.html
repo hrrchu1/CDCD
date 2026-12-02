@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1202-5</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1202-6</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6270,9 +6270,9 @@ function renderStats(){ /* 통계 표시 제거 */ }
 // ════════════════════════════════════════════
 //  GRM 공수 계산
 // ════════════════════════════════════════════
-// 일정 1건의 소재 수량: 제목에 "3종/3개/3건"처럼 적혀 있거나 제목이 숫자뿐(크링이가 넣는 이미지 막대 「2」 · 「2급건」)이면 그 수, 없으면 1 (영상은 1건=1종)
-// ponytail: 제목 표기에 기대는 어림 규칙 — 표기가 제각각이면 일정 창에 수량 칸을 따로 두기
-function rangeQty(r){ const t=r.rtitle||'', m=/(\d+)\s*(?:종|개|건)/.exec(t)||/^\s*(\d{1,2})\s*(?:급건)?\s*$/.exec(t); return m ? Math.max(1,+m[1]) : 1; }
+// 일정 1건의 소재 수량: 제목에 "3종/3개/3건"처럼 적혀 있거나 제목이 숫자뿐(크링이가 넣는 이미지 막대 「2」 · 「2급건」)이거나 「영상화5」(12-02 주인님)면 그 수, 없으면 1 (영상은 1건=1종)
+// ponytail: 제목 표기에 기대는 어림 규칙 — 표기가 제각각이면 일정 창에 수량 칸을 따로 두기. 「슬롯2」「cam3」 같은 이름 끝 숫자는 수량이 아니라 「영상화」 뒤 숫자만 봄
+function rangeQty(r){ const t=r.rtitle||'', m=/(\d+)\s*(?:종|개|건)/.exec(t)||/^\s*(\d{1,2})\s*(?:급건)?\s*$/.exec(t)||/영상화\s*(\d{1,2})/.exec(t); return m ? Math.max(1,+m[1]) : 1; }
 // 담당자 파트: 파트 이름이나 역할에 '영상'이 있으면 영상 파트
 function isVidPerson(pid){ const g=GROUPS.find(g=>g.members.some(m=>m.id===pid)); return /영상/.test((g?.label||'')+(g?.members.find(m=>m.id===pid)?.role||'')); }
 // 소재 종류 4가지 → KINDS 의 번호. 일정 창 「종류」에서 고른 값(r.kind)이 먼저, 안 골랐으면 제목 낱말 → 담당자 파트(영상 파트 = 영상, 그 밖 = 이미지)
@@ -6312,7 +6312,7 @@ function qtyTotals(q){
 }
 const kindUnit=k=>k===3?'건':'종', kindSum=c=>c.reduce((a,b)=>a+b,0);
 const kindText=c=>(c||[]).map((n,k)=>n?`${KINDS[k]} ${n}${kindUnit(k)}`:'').filter(Boolean).join(' · '); // "이미지 3종 · 영상 2종" (0 은 뺌)
-console.assert(rangeQty({rtitle:'2'})===2 && rangeQty({rtitle:'v+B3종'})===3 && rangeQty({rtitle:'3초 드립니다'})===1
+console.assert(rangeQty({rtitle:'2'})===2 && rangeQty({rtitle:'v+B3종'})===3 && rangeQty({rtitle:'3초 드립니다'})===1 && rangeQty({rtitle:'영상화5'})===5 && rangeQty({rtitle:'슬롯2'})===1
   && rangeKind({rtitle:'playable'})===2 && rangeKind({rtitle:'명장면 배너 영상화'})===1 && rangeKind({kind:'기타',rtitle:'영상'})===3, '소재 수량·종류 규칙');
 let _grmView = 'person'; // 'person' | 'proj' | 'stats'
 let _grmStats = 'month'; // 통계 뷰: 'month' | 'year'
