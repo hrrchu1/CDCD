@@ -816,7 +816,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1202-1</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1202-2</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -1309,6 +1309,15 @@ td.cell.leave{border-right-color:transparent}
       </div>
     </div>
     <div class="fg"><label>일정 제목 <span style="font-size:13px;color:var(--tx3)">(없으면 프로젝트명 표시)</span></label><input type="text" id="cm-rtitle" placeholder="예: 러프 시안 작업" onkeydown="if(event.key==='Enter')event.preventDefault()"></div>
+    <div class="fg"><label>종류</label>
+      <input type="hidden" id="cm-kind">
+      <div id="cm-kind-btns" style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="status-btn" data-kind="이미지" onclick="setCmKind(this.dataset.kind)">이미지</button>
+        <button type="button" class="status-btn" data-kind="영상" onclick="setCmKind(this.dataset.kind)">영상</button>
+        <button type="button" class="status-btn" data-kind="플레이어블" onclick="setCmKind(this.dataset.kind)">플레이어블</button>
+        <button type="button" class="status-btn" data-kind="기타" onclick="setCmKind(this.dataset.kind)">기타</button>
+      </div>
+    </div>
     <div class="fg"><label>프로젝트</label>
       <div class="psel" id="cm-psel"></div>
     </div>
@@ -2437,10 +2446,15 @@ function tbUpdateTableTools(){
 
 function setCmStatus(val){
   document.getElementById('cm-status').value = val;
-  document.querySelectorAll('.status-btn').forEach(btn=>{
+  document.querySelectorAll('#cm-status-btns .status-btn').forEach(btn=>{
     const isActive = btn.dataset.status === val;
     btn.classList.toggle('active', isActive);
   });
+}
+// 일정 창 「종류」: v = 고른 값(저장됨, '' = 안 고름 → 통계에서 자동 판정), show = 켜 보일 버튼
+function setCmKind(v, show=v){
+  document.getElementById('cm-kind').value = v;
+  document.querySelectorAll('#cm-kind-btns .status-btn').forEach(b=>b.classList.toggle('active', b.dataset.kind===show));
 }
 function applyCmStatusBtns(val){
   setCmStatus(val);
@@ -3676,12 +3690,7 @@ function renderReviewStats(viewArg){
   });
   totalRanges = Math.round(totalRanges / Math.max(workDays,1) * workDays / workDays); 
   // 일정 건수
-  let schedCount = 0;
-  tasks.forEach(task=>{
-    (ranges[task.id]||[]).forEach(r=>{
-      if(dn(r.end)>=dn(wds[0]?.ds||ym+'-01') && dn(r.start)<=dn(wds[wds.length-1]?.ds||ym+'-31')) schedCount+=rangeQty(r);
-    });
-  });
+  const schedCount = monthKindQty(CY, CM); // [이미지, 영상, 플레이어블, 기타]
 
   // 휴가 건수 & 일수
   let leaveCount=0, leaveDays=0;
@@ -3692,14 +3701,10 @@ function renderReviewStats(viewArg){
 
   // 팀원별 상세
   const rows = people.map(p=>{
-    const task = tasks.find(t=>t.personId===p.id);
-    const pRanges = (task ? ranges[task.id]||[] : []).filter(r=>
-      dn(r.end)>=dn(wds[0]?.ds||ym+'-01') && dn(r.start)<=dn(wds[wds.length-1]?.ds||ym+'-31')
-    );
     const pLeaveDays = (leaves[p.id]||[]).reduce((s,lv)=>{
       return s + wds.filter(({ds})=>dn(ds)>=dn(lv.start)&&dn(ds)<=dn(lv.end)).length;
     },0);
-    return {p, schedCount:pRanges.reduce((s,r)=>s+rangeQty(r),0), leaveDays:pLeaveDays};
+    return {p, cnt:monthKindQty(CY,CM,p.id), leaveDays:pLeaveDays};
   });
 
   wrap.innerHTML = `
@@ -3724,10 +3729,7 @@ function renderStatsMonth(schedCount, workDays, leaveDays, leaveCount, rows, M2b
         <span style="font-size:18px;font-weight:700;color:var(--tx)">${workDays}</span>
         <span style="font-size:13px;color:var(--tx3)">총 영업일</span>
       </div>
-      <div style="background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:7px 12px;display:flex;align-items:baseline;gap:7px;white-space:nowrap">
-        <span style="font-size:18px;font-weight:700;color:var(--acc)">${schedCount}</span>
-        <span style="font-size:13px;color:var(--tx3)">소재 수량</span>
-      </div>
+      ${qtyChips(schedCount)}
     </div>
     ${topProjs.length?`<div style="width:fit-content;max-width:100%;background:var(--sf2);border:1px solid var(--bd);border-radius:10px;padding:14px 18px;margin-bottom:20px">
       <div style="font-size:14px;font-weight:700;color:var(--tx2);margin-bottom:10px">월간 TOP 프로젝트</div>
@@ -3744,33 +3746,37 @@ function renderStatsMonth(schedCount, workDays, leaveDays, leaveCount, rows, M2b
       <thead><tr style="border-bottom:2px solid var(--bd)">
         <th style="text-align:center;padding:8px 6px;font-size:13px;color:var(--tx3);width:40px">순위</th>
         <th style="text-align:left;padding:8px 14px 8px 10px;font-size:13px;color:var(--tx3);white-space:nowrap">팀원</th>
-        <th style="text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);white-space:nowrap">소재 수량</th>
+        ${KINDS.map(k=>`<th style="text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);white-space:nowrap">${k}</th>`).join('')}
       </tr></thead>
       <tbody>
-        ${[...rows].sort((a,b)=>b.schedCount-a.schedCount).map(({p,schedCount:sc},i)=>{
-          const medal = sc>0 ? (i===0?'1':i===1?'2':i===2?'3':`${i+1}`) : '-';
+        ${[...rows].sort((a,b)=>kindSum(b.cnt)-kindSum(a.cnt)).map(({p,cnt},i)=>{
+          const medal = kindSum(cnt)>0 ? (i===0?'1':i===1?'2':i===2?'3':`${i+1}`) : '-';
           return `<tr style="border-bottom:1px solid var(--bd)">
             <td style="padding:9px 6px;text-align:center;font-size:15px">${medal}</td>
             <td style="padding:9px 14px 9px 10px;font-size:15px;font-weight:600;color:var(--tx);white-space:nowrap"><span style="display:inline-flex;align-items:center;gap:6px">${avChip(p.id,p.name)}${p.name}</span></td>
-            <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;color:${sc>0?'var(--acc)':'var(--tx3)'}">${sc||'-'}</td>
+            ${cnt.map((n,k)=>`<td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;color:${n?'var(--acc)':'var(--tx3)'}">${n?n+kindUnit(k):'-'}</td>`).join('')}
           </tr>`;}).join('')}
       </tbody>
     </table>`;
+}
+// 통계 칩: 종류별 소재 수량 (cnt = [이미지, 영상, 플레이어블, 기타])
+function qtyChips(cnt, pre=''){
+  return KINDS.map((t,k)=>`<div style="background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:7px 12px;display:flex;align-items:baseline;gap:7px;white-space:nowrap">
+        <span style="font-size:18px;font-weight:700;color:var(--acc)">${cnt[k]}</span>
+        <span style="font-size:13px;color:var(--tx3)">${pre}${t}</span>
+      </div>`).join('');
 }
 
 function renderStatsYear(people, M2b){
   const months = Array.from({length:12},(_,i)=>({y:CY,m:i}));
 
   // 연간 요약 계산
-  let yearWorkDays=0, yearSchedCount=0, yearLeaveDays=0;
+  let yearWorkDays=0, yearLeaveDays=0;
+  const byMonth=months.map(({y,m})=>monthKindQty(y,m)); // 달마다 [이미지, 영상, 플레이어블, 기타]
+  const yearSchedCount=KINDS.map((_,k)=>byMonth.reduce((s,c)=>s+c[k],0));
   months.forEach(({y,m})=>{
     const wds=getWeekdays(y,m);
     yearWorkDays += getWorkingDays(y,m);
-    tasks.forEach(task=>{
-      (ranges[task.id]||[]).forEach(r=>{
-        if(dn(r.end)>=dn(wds[0]?.ds||'')&&dn(r.start)<=dn(wds[wds.length-1]?.ds||'')) yearSchedCount+=rangeQty(r);
-      });
-    });
     Object.values(leaves).forEach(arr=>(arr||[]).forEach(lv=>{
       yearLeaveDays+=wds.filter(({ds})=>dn(ds)>=dn(lv.start)&&dn(ds)<=dn(lv.end)).length;
     }));
@@ -3795,10 +3801,7 @@ function renderStatsYear(people, M2b){
         <span style="font-size:18px;font-weight:700;color:var(--tx)">${yearWorkDays}</span>
         <span style="font-size:13px;color:var(--tx3)">총 영업일</span>
       </div>
-      <div style="background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:7px 12px;display:flex;align-items:baseline;gap:7px;white-space:nowrap">
-        <span style="font-size:18px;font-weight:700;color:var(--acc)">${yearSchedCount}</span>
-        <span style="font-size:13px;color:var(--tx3)">총 소재 수량</span>
-      </div>
+      ${qtyChips(yearSchedCount,'총 ')}
     </div>
     ${yearTopProjs.length?`<div style="width:fit-content;max-width:100%;background:var(--sf2);border:1px solid var(--bd);border-radius:10px;padding:14px 18px;margin-bottom:20px">
       <div style="font-size:14px;font-weight:700;color:var(--tx2);margin-bottom:10px">연간 TOP 프로젝트</div>
@@ -3811,32 +3814,40 @@ function renderStatsYear(people, M2b){
         </div>`).join('')}
       </div>
     </div>`:''}
+    <div style="overflow-x:auto;margin-bottom:20px"><table style="width:auto;min-width:0;max-width:100%;border-collapse:collapse">
+    <thead><tr style="border-bottom:2px solid var(--bd)">
+      <th style="text-align:left;padding:8px 14px 8px 10px;font-size:13px;color:var(--tx3);white-space:nowrap">종류</th>
+      ${M2b.map(m=>`<th style="text-align:center;padding:6px 8px;font-size:13px;color:var(--tx3);white-space:nowrap">${m}</th>`).join('')}
+      <th style="text-align:center;padding:6px 8px;font-size:13px;color:var(--tx3);white-space:nowrap">합계</th>
+    </tr></thead>
+    <tbody>
+      ${KINDS.map((t,k)=>`<tr style="border-bottom:1px solid var(--bd)">
+        <td style="padding:8px 14px 8px 10px;font-size:14px;font-weight:600;color:var(--tx);white-space:nowrap">${t}</td>
+        ${byMonth.map(c=>`<td style="text-align:center;padding:6px 8px;font-size:13px;font-family:'Pretendard',sans-serif;color:${c[k]?'var(--acc)':'var(--tx3)'}">${c[k]||'-'}</td>`).join('')}
+        <td style="text-align:center;padding:6px 8px;font-size:13px;font-family:'Pretendard',sans-serif;font-weight:700;color:${yearSchedCount[k]?'var(--tx)':'var(--tx3)'};white-space:nowrap">${yearSchedCount[k]?yearSchedCount[k]+kindUnit(k):'-'}</td>
+      </tr>`).join('')}
+    </tbody>
+  </table></div>
     <div style="overflow-x:auto"><table style="width:auto;min-width:0;max-width:100%;border-collapse:collapse">
     <thead><tr style="border-bottom:2px solid var(--bd)">
       <th style="text-align:center;padding:8px 6px;font-size:13px;color:var(--tx3);width:40px">순위</th>
       <th style="text-align:left;padding:8px 14px 8px 10px;font-size:13px;color:var(--tx3);white-space:nowrap">팀원</th>
       ${M2b.map(m=>`<th style="text-align:center;padding:6px 8px;font-size:13px;color:var(--tx3);white-space:nowrap">${m}</th>`).join('')}
+      <th style="text-align:center;padding:6px 8px;font-size:13px;color:var(--tx3);white-space:nowrap">합계</th>
     </tr></thead>
     <tbody>
       ${(()=>{
         const peopleWithTotal = people.map(p=>{
-          const task = tasks.find(t=>t.personId===p.id);
-          const total = months.reduce((s,{y,m})=>{
-            const wds=getWeekdays(y,m);
-            return s+(task?ranges[task.id]||[]:[]).filter(r=>dn(r.end)>=dn(wds[0]?.ds||y+'-'+(m+1).toString().padStart(2,'0')+'-01')&&dn(r.start)<=dn(wds[wds.length-1]?.ds||y+'-'+(m+1).toString().padStart(2,'0')+'-31')).reduce((a,r)=>a+rangeQty(r),0);
-          },0);
-          return {p, task, total};
+          const pm = months.map(({y,m})=>kindSum(monthKindQty(y,m,p.id))); // 달마다 네 종류 합
+          return {p, pm, total:kindSum(pm)};
         }).sort((a,b)=>b.total-a.total);
-        return peopleWithTotal.map(({p,task,total},i)=>{
+        return peopleWithTotal.map(({p,pm,total},i)=>{
           const medal = total>0 ? (i===0?'1':i===1?'2':i===2?'3':`${i+1}`) : '-';
           return `<tr style="border-bottom:1px solid var(--bd)">
             <td style="padding:8px 6px;text-align:center;font-size:15px;width:40px">${medal}</td>
             <td style="padding:8px 14px 8px 10px;font-size:14px;font-weight:600;color:var(--tx);white-space:nowrap"><span style="display:inline-flex;align-items:center;gap:6px">${avChip(p.id,p.name)}${p.name}</span></td>
-            ${months.map(({y,m})=>{
-              const wds=getWeekdays(y,m);
-              const sc=(task?ranges[task.id]||[]:[]).filter(r=>dn(r.end)>=dn(wds[0]?.ds||y+'-'+(m+1).toString().padStart(2,'0')+'-01')&&dn(r.start)<=dn(wds[wds.length-1]?.ds||y+'-'+(m+1).toString().padStart(2,'0')+'-31')).reduce((a,r)=>a+rangeQty(r),0);
-              return `<td style="text-align:center;padding:6px 8px;font-size:13px;font-family:'Pretendard',sans-serif;color:${sc>0?'var(--acc)':'var(--tx3)'}">${sc||'-'}</td>`;
-            }).join('')}
+            ${pm.map(sc=>`<td style="text-align:center;padding:6px 8px;font-size:13px;font-family:'Pretendard',sans-serif;color:${sc>0?'var(--acc)':'var(--tx3)'}">${sc||'-'}</td>`).join('')}
+            <td style="text-align:center;padding:6px 8px;font-size:13px;font-family:'Pretendard',sans-serif;font-weight:700;color:${total>0?'var(--tx)':'var(--tx3)'};white-space:nowrap">${total||'-'}</td>
           </tr>`;
         }).join('');
       })()}
@@ -5379,7 +5390,7 @@ function emptyCellClick(e,taskId,dateStr){
   document.getElementById('cm-rtitle').value='';
   cmSetContent('cm-text','');
   cmSetContent('cm-link','');
-  setCmStatus('wip');
+  setCmStatus('wip'); setCmKind('');
   document.getElementById('cm-del').style.display='none';
   document.getElementById('cm-dup').style.display='none';
   renderPsel(null);
@@ -5656,7 +5667,7 @@ function openScheduleAdd(){ if(!_isAdmin){showToast('관리자만 사용할 수 
   document.getElementById('cm-rtitle').value = '';
   cmSetContent('cm-text','');
   cmSetContent('cm-link','');
-  setCmStatus('wip');
+  setCmStatus('wip'); setCmKind('');
   _cmDueManual=false; _cmDueMode=null; applyCmDueMode(); syncCmDue();
   const _rcNew=document.getElementById('cm-received'); if(_rcNew) _rcNew.value='';
   document.getElementById('cm-del').style.display = 'none';
@@ -5711,6 +5722,8 @@ function openModal(taskId,start,end,editIdx){
   cmSetContent('cm-text', r?.text||'');
   cmSetContent('cm-link', r?.link||'');
   setCmStatus(r?.status||'wip');
+  setCmKind(r?.kind||'', r ? KINDS[rangeKind(r, task?.personId)] : '');
+  document.getElementById('cm-kind-btns').style.pointerEvents = readOnly ? 'none' : '';
   // 마감일: 'tbd'/'asap'면 블락 모드, 날짜인데 종료일과 다르면 수동 지정 상태 (종료일 변경 시 안 따라감)
   _cmDueMode = (r?.due==='tbd'||r?.due==='asap') ? r.due : null;
   _cmDueManual = !_cmDueMode && !!(r?.due) && r.due !== (r?.end || end);
@@ -5856,7 +5869,7 @@ function saveComment(){
     da:false, daCnt:0, daVarCnt:0, vid:false, vidCnt:0, vidVarCnt:0,
   };
   const rtitle=document.getElementById('cm-rtitle').value.trim();
-  const entry={start,end,projectId:selProjId,rtitle,text:cmGetText('cm-text'),link:cmGetLink(),status:document.getElementById('cm-status').value,workItems,due:_cmDueMode?_cmDueMode:((document.getElementById('cm-due')?.value)||end),received:(document.getElementById('cm-received')?.value)||''};
+  const entry={start,end,projectId:selProjId,rtitle,text:cmGetText('cm-text'),link:cmGetLink(),status:document.getElementById('cm-status').value,kind:document.getElementById('cm-kind').value||undefined,workItems,due:_cmDueMode?_cmDueMode:((document.getElementById('cm-due')?.value)||end),received:(document.getElementById('cm-received')?.value)||''};
 
   if(isNew){
     start = document.getElementById('cm-start').value;
@@ -6263,9 +6276,33 @@ function renderStats(){ /* 통계 표시 제거 */ }
 // ════════════════════════════════════════════
 //  GRM 공수 계산
 // ════════════════════════════════════════════
-// 일정 1건의 소재 수량: 제목에 "3종/3개/3건"처럼 적혀 있으면 그 수, 없으면 1 (영상은 1건=1종)
+// 일정 1건의 소재 수량: 제목에 "3종/3개/3건"처럼 적혀 있거나 제목이 숫자뿐(크링이가 넣는 이미지 막대 「2」 · 「2급건」)이면 그 수, 없으면 1 (영상은 1건=1종)
 // ponytail: 제목 표기에 기대는 어림 규칙 — 표기가 제각각이면 일정 창에 수량 칸을 따로 두기
-function rangeQty(r){ const m=/(\d+)\s*(?:종|개|건)/.exec(r.rtitle||''); return m ? Math.max(1,+m[1]) : 1; }
+function rangeQty(r){ const t=r.rtitle||'', m=/(\d+)\s*(?:종|개|건)/.exec(t)||/^\s*(\d{1,2})\s*(?:급건)?\s*$/.exec(t); return m ? Math.max(1,+m[1]) : 1; }
+// 담당자 파트: 파트 이름이나 역할에 '영상'이 있으면 영상 파트
+function isVidPerson(pid){ const g=GROUPS.find(g=>g.members.some(m=>m.id===pid)); return /영상/.test((g?.label||'')+(g?.members.find(m=>m.id===pid)?.role||'')); }
+// 소재 종류 4가지 → KINDS 의 번호. 일정 창 「종류」에서 고른 값(r.kind)이 먼저, 안 골랐으면 제목 낱말 → 담당자 파트(영상 파트 = 영상, 그 밖 = 이미지)
+// ponytail: 제목 낱말·파트로 어림 — 틀리는 일정은 일정 창 「종류」로 고정. 「기타」는 고른 것만 잡힘
+const KINDS=['이미지','영상','플레이어블','기타'];
+function rangeKind(r,pid){
+  const k=KINDS.indexOf(r.kind); if(k>=0) return k;
+  const t=r.rtitle||'';
+  if(/플레이어블|playable/i.test(t)) return 2;
+  if(/영상|숏폼|OAP/i.test(t)) return 1;
+  if(/배너|이미지/.test(t)) return 0;
+  return isVidPerson(pid)?1:0;
+}
+// s~e(dn 값)에 걸친 일정의 종류별 수량 [이미지,영상,플레이어블,기타] — pid 를 주면 그 담당자 것만
+function kindQty(s,e,pid){
+  const c=[0,0,0,0];
+  tasks.forEach(t=>{ if(pid==null||t.personId===pid) (ranges[t.id]||[]).forEach(r=>{ if(dn(r.end)>=s&&dn(r.start)<=e) c[rangeKind(r,t.personId)]+=rangeQty(r); }); });
+  return c;
+}
+function monthKindQty(y,m,pid){ const w=getWeekdays(y,m); return w.length ? kindQty(dn(w[0].ds),dn(w[w.length-1].ds),pid) : [0,0,0,0]; }
+const kindUnit=k=>k===3?'건':'종', kindSum=c=>c.reduce((a,b)=>a+b,0);
+const kindText=c=>(c||[]).map((n,k)=>n?`${KINDS[k]} ${n}${kindUnit(k)}`:'').filter(Boolean).join(' · '); // "이미지 3종 · 영상 2종" (0 은 뺌)
+console.assert(rangeQty({rtitle:'2'})===2 && rangeQty({rtitle:'v+B3종'})===3 && rangeQty({rtitle:'3초 드립니다'})===1
+  && rangeKind({rtitle:'playable'})===2 && rangeKind({rtitle:'명장면 배너 영상화'})===1 && rangeKind({kind:'기타',rtitle:'영상'})===3, '소재 수량·종류 규칙');
 let _grmView = 'person'; // 'person' | 'proj' | 'stats'
 let _grmStats = 'month'; // 통계 뷰: 'month' | 'year'
 function setGrmView(v){
@@ -6292,14 +6329,14 @@ function renderGRM(){
   const personDays={}; // personId → {projId → days}
   getPeople().forEach(p=>{personDays[p.id]={}});
   // 소재 수량 = 이번 달에 걸친 일정 건수 (통계 뷰의 사람별 수량과 같은 기준)
-  const projCnt={}, personCnt={};
+  const projCnt={}, personCnt={}; // [이미지, 영상, 플레이어블, 기타]
   const mS=dn(wds[0].ds), mE=dn(wds[wds.length-1].ds);
 
   tasks.forEach(task=>{
     const pid=task.personId;
     (ranges[task.id]||[]).forEach(r=>{
       const proj=r.projectId;
-      if(dn(r.end)>=mS&&dn(r.start)<=mE){ const q=rangeQty(r); projCnt[proj]=(projCnt[proj]||0)+q; personCnt[pid]=(personCnt[pid]||0)+q; }
+      if(dn(r.end)>=mS&&dn(r.start)<=mE){ const q=rangeQty(r), k=rangeKind(r,pid); (projCnt[proj]=projCnt[proj]||[0,0,0,0])[k]+=q; (personCnt[pid]=personCnt[pid]||[0,0,0,0])[k]+=q; }
       // count overlap with this month's weekdays
       wds.forEach(({ds})=>{
         if(dn(ds)>=dn(r.start)&&dn(ds)<=dn(r.end)){
@@ -6345,10 +6382,12 @@ function renderGRM(){
     .reduce((s,[,d])=>s+(totalWD>0?Math.round(d/totalWD*100):0),0);
 
   // ── 월간 프로젝트 요약표 (두 뷰 공통, 맨 위) ──
-  let tblRows='', sumReal=0, sumAdj=0, hasAdj=false, sumCnt=0;
+  let tblRows='', sumReal=0, sumAdj=0, hasAdj=false;
+  const sumCnt=[0,0,0,0];
+  const qtds=c=>c.map((n,k)=>`<td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:${n?'var(--tx)':'var(--tx3)'}">${n?n+kindUnit(k):'-'}</td>`).join('');
   tableProjs.forEach(p=>{
-    const rp=realPct(p), ap=getProjAdj(p.id), cnt=projCnt[p.id]||0;
-    sumReal+=rp; sumCnt+=cnt;
+    const rp=realPct(p), ap=getProjAdj(p.id), cnt=projCnt[p.id]||[0,0,0,0];
+    sumReal+=rp; cnt.forEach((n,k)=>sumCnt[k]+=n);
     if(ap!=null){ sumAdj+=ap; hasAdj=true; }
     tblRows+=`<tr style="border-bottom:1px solid var(--bd)">
       <td style="padding:9px 14px 9px 10px">
@@ -6359,7 +6398,7 @@ function renderGRM(){
       </td>
       <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx)">${rp}%</td>
       <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:${ap!=null?'var(--tx)':'var(--tx3)'}">${ap!=null?ap+'%':'-'}</td>
-      <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:${cnt?'var(--tx)':'var(--tx3)'}">${cnt?cnt+'종':'-'}</td>
+      ${qtds(cnt)}
     </tr>`;
   });
   const tableHtml = tableProjs.length ? `<div style="margin-bottom:16px;overflow-x:auto">
@@ -6369,14 +6408,14 @@ function renderGRM(){
         <th style="text-align:left;padding:8px 14px 8px 10px;font-size:13px;color:var(--tx3);font-weight:600;white-space:nowrap">프로젝트</th>
         <th style="text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);font-weight:600;width:78px;white-space:nowrap">실공수</th>
         <th style="text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);font-weight:600;width:78px;white-space:nowrap">보정공수</th>
-        <th style="text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);font-weight:600;width:78px;white-space:nowrap">소재 수량</th>
+        ${KINDS.map(k=>`<th style="text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);font-weight:600;width:78px;white-space:nowrap">${k}</th>`).join('')}
       </tr></thead>
       <tbody>${tblRows}
         <tr style="border-top:2px solid var(--bd);background:var(--sf2)">
           <td style="padding:9px 14px 9px 10px;font-size:15px;font-weight:700;color:var(--tx2);white-space:nowrap">합계</td>
           <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx)">${sumReal}%</td>
           <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:${hasAdj?'var(--tx)':'var(--tx3)'}">${hasAdj?sumAdj+'%':'-'}</td>
-          <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:${sumCnt?'var(--tx)':'var(--tx3)'}">${sumCnt?sumCnt+'종':'-'}</td>
+          ${qtds(sumCnt)}
         </tr>
       </tbody>
     </table>
@@ -6441,7 +6480,7 @@ function renderGRM(){
             <div style="font-size:13px;font-family:'Pretendard',sans-serif;color:var(--tx2);font-weight:600">${totalProjDays}인·일</div>
             <div style="font-size:13px;font-family:'Pretendard',sans-serif;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">실공수 ${pctSum}%</div>
             ${adjBadge}
-            <div style="font-size:13px;font-family:'Pretendard',sans-serif;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">소재 ${projCnt[proj.id]||0}종</div>
+            ${kindText(projCnt[proj.id])?`<div style="font-size:13px;font-family:'Pretendard',sans-serif;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">${kindText(projCnt[proj.id])}</div>`:''}
           </div>
         </div>
         <div class="grm-breakdown" style="height:8px;margin-bottom:8px">${segments}</div>
@@ -6537,7 +6576,7 @@ function renderGRM(){
         <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
           <div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:700;color:var(--tx)">실공수 ${usedPct}%</div>
           ${adjBadge}
-          <div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">소재 ${personCnt[person.id]||0}종</div>
+          ${kindText(personCnt[person.id])?`<div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">${kindText(personCnt[person.id])}</div>`:''}
         </div>
       </div>
       <div class="grm-breakdown" style="height:8px;margin-bottom:8px">${segments}${freeBar}</div>
