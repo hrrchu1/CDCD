@@ -816,7 +816,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1130-1</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1202-1</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -878,6 +878,7 @@ td.cell.leave{border-right-color:transparent}
       <div style="display:flex;gap:4px;margin-bottom:26px">
         <button id="grm-view-person" class="grm-vbtn active" onclick="setGrmView('person')">작업자별</button>
         <button id="grm-view-proj" class="grm-vbtn" onclick="setGrmView('proj')">프로젝트별</button>
+        <button id="grm-view-stats" class="grm-vbtn" onclick="setGrmView('stats')">통계</button>
       </div>
       <div class="grm-grid" id="grm-grid"></div>
     </div>
@@ -890,7 +891,6 @@ td.cell.leave{border-right-color:transparent}
       <div class="sub-tab active" id="kt-tab-rv-month" onclick="switchKintaiTab('rv-month')">리뷰</div>
       <div class="sub-tab" id="kt-tab-leave" onclick="switchKintaiTab('leave')">휴가</div>
       <div class="sub-tab" id="kt-tab-ot"    onclick="switchKintaiTab('ot')">연장근로</div>
-      <div class="sub-tab" id="kt-tab-rv-stats-month" onclick="switchKintaiTab('rv-stats-month')">통계</div>
     </div>
     <!-- 휴가 섹션 -->
     <div id="kintai-leave-wrap">
@@ -951,15 +951,9 @@ td.cell.leave{border-right-color:transparent}
             <button id="rv-tab-month" onclick="switchRvTab('month')" class="btn btn-p" style="font-size:14px;padding:5px 14px">월간 리뷰</button>
             <button id="rv-tab-year"  onclick="switchRvTab('year')"  class="btn btn-g" style="font-size:15px;padding:7px 18px">연간 리뷰</button>
           </div>
-          <!-- 통계 서브탭 -->
-          <div id="rv-sub-stats" style="display:none;gap:6px">
-            <button id="rv-tab-stats-month" onclick="switchRvTab('stats-month')" class="btn btn-p" style="font-size:14px;padding:5px 14px">월간 통계</button>
-            <button id="rv-tab-stats-year"  onclick="switchRvTab('stats-year')"  class="btn btn-g" style="font-size:15px;padding:7px 18px">연간 통계</button>
-          </div>
         </div>
         <div id="rv-admin-list"></div>
         <div id="rv-admin-year" style="display:none"></div>
-        <div id="rv-admin-stats" style="display:none"></div>
       </div>
     </div>
     </div>
@@ -1903,7 +1897,7 @@ function _saveNav(){ try{ localStorage.setItem('cdnav2', JSON.stringify({p:curPa
 function _restoreNav(){
   let nv=null; try{ nv=JSON.parse(localStorage.getItem('cdnav2')||'null'); }catch(e){}
   if(!nv) return;
-  if(typeof nv.k==='string') _kintaiTab=nv.k;
+  if(typeof nv.k==='string' && nv.k!=='rv-stats-month') _kintaiTab=nv.k; // 통계는 GRM으로 옮김 (12-02)
   if(typeof nv.p==='number'&&nv.p>0&&nv.p!==4) switchPage(nv.p);
   if(typeof nv.s==='number'&&nv.s>0) switchSubTab(nv.s);
 }
@@ -3189,7 +3183,7 @@ let _kintaiTab = 'rv-month'; // Review 페이지 기본 탭 = 리뷰
 function switchKintaiTab(tab){
   _kintaiTab = tab;
   _saveNav();
-  const allTabs = ['leave','ot','rv-month','rv-stats-month'];
+  const allTabs = ['leave','ot','rv-month'];
   allTabs.forEach(t=>{
     const b=document.getElementById('kt-tab-'+t);
     if(b) b.classList.toggle('active', tab===t);
@@ -3201,18 +3195,9 @@ function switchKintaiTab(tab){
   if(tab==='leave'){ if(_leaveTab==='year') renderLeaveListYear(); else renderLeaveList(); }
   if(tab==='ot') renderOtPage();
   if(tab==='rv-month'){
-    const rs=document.getElementById('rv-sub-review'); const ss=document.getElementById('rv-sub-stats');
-    if(rs) rs.style.display='flex'; if(ss) ss.style.display='none';
     _rvTab='month'; renderReviewPage();
     // 리뷰 탭 내 월간 버튼 활성화
     ['month','year'].forEach(t=>{const b=document.getElementById('rv-tab-'+t);if(b){b.className=t==='month'?'btn btn-p':'btn btn-g';b.style.fontSize='14px';b.style.padding='5px 14px';}});
-  }
-  if(tab==='rv-stats-month'){
-    const rs=document.getElementById('rv-sub-review'); const ss=document.getElementById('rv-sub-stats');
-    if(rs) rs.style.display='none'; if(ss) ss.style.display='flex';
-    _rvTab='stats-month';
-    renderReviewPage(); // 제목/설명(📊 통계)까지 갱신 (통계는 관리자/비관리자 모두 표시)
-    ['stats-month','stats-year'].forEach(t=>{const b=document.getElementById('rv-tab-'+t);if(b){b.className=t==='stats-month'?'btn btn-p':'btn btn-g';b.style.fontSize='14px';b.style.padding='5px 14px';}});
   }
 }
 // ════════════════════════════════════════════
@@ -3465,41 +3450,23 @@ let _rvPersonId = null;
 
 function switchRvTab(tab){
   _rvTab = tab;
-  ['month','year','stats-month','stats-year'].forEach(t=>{
+  ['month','year'].forEach(t=>{
     const btn = document.getElementById('rv-tab-'+t);
     if(btn){ btn.className = tab===t?'btn btn-p':'btn btn-g'; btn.style.fontSize='14px'; btn.style.padding='5px 14px'; }
   });
   document.getElementById('rv-admin-list').style.display        = tab==='month'       ? '' : 'none';
   document.getElementById('rv-admin-year').style.display        = tab==='year'        ? '' : 'none';
-  document.getElementById('rv-admin-stats').style.display       = (tab==='stats-month'||tab==='stats-year') ? '' : 'none';
   if(tab==='month')       renderReviewAdmin();
   else if(tab==='year')   renderReviewYear();
-  else if(tab==='stats-month') renderReviewStats('month');
-  else if(tab==='stats-year')  renderReviewStats('year');
 }
 
 function renderReviewPage(){
   const label = document.getElementById('rv-label');
   const M2b=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
   if(label) label.textContent = `${CY}년 ${M2b[CM]}`;
-  const isStats = _rvTab&&(_rvTab==='stats-month'||_rvTab==='stats-year');
-  const titleEl = document.getElementById('rv-title');
   const descEl  = document.getElementById('rv-desc');
-  if(titleEl) titleEl.innerHTML = isStats
-    ? '통계 <span style="font-size:15px;font-weight:400;color:var(--tx3)" id="rv-label"></span>'
-    : '리뷰 <span style="font-size:15px;font-weight:400;color:var(--tx3)" id="rv-label"></span>';
-  if(descEl) descEl.textContent = isStats
-    ? '일정 현황을 확인할 수 있어요.'
-    : '한 달간 업무를 진행하며 느낀 점과 아쉬운점, 그리고 개선이 필요한 부분을 자유롭게 기록해 주세요.';
-  // label 재설정 (innerHTML 교체로 사라졌을 수 있음)
-  const label2 = document.getElementById('rv-label');
-  if(label2) label2.textContent = `${CY}년 ${M2b[CM]}`;
-  if(_rvTab&&(_rvTab==='stats-month'||_rvTab==='stats-year')){
-    // 통계는 관리자/비관리자 모두 표시
-    document.getElementById('rv-member-section').style.display='none';
-    document.getElementById('rv-admin-section').style.display='';
-    switchRvTab(_rvTab);
-  } else if(_isAdmin){
+  if(descEl) descEl.textContent = '한 달간 업무를 진행하며 느낀 점과 아쉬운점, 그리고 개선이 필요한 부분을 자유롭게 기록해 주세요.';
+  if(_isAdmin){
     document.getElementById('rv-member-section').style.display='none';
     document.getElementById('rv-admin-section').style.display='';
     switchRvTab(_rvTab||'month');
@@ -3712,7 +3679,7 @@ function renderReviewStats(viewArg){
   let schedCount = 0;
   tasks.forEach(task=>{
     (ranges[task.id]||[]).forEach(r=>{
-      if(dn(r.end)>=dn(wds[0]?.ds||ym+'-01') && dn(r.start)<=dn(wds[wds.length-1]?.ds||ym+'-31')) schedCount++;
+      if(dn(r.end)>=dn(wds[0]?.ds||ym+'-01') && dn(r.start)<=dn(wds[wds.length-1]?.ds||ym+'-31')) schedCount+=rangeQty(r);
     });
   });
 
@@ -3732,7 +3699,7 @@ function renderReviewStats(viewArg){
     const pLeaveDays = (leaves[p.id]||[]).reduce((s,lv)=>{
       return s + wds.filter(({ds})=>dn(ds)>=dn(lv.start)&&dn(ds)<=dn(lv.end)).length;
     },0);
-    return {p, schedCount:pRanges.length, leaveDays:pLeaveDays};
+    return {p, schedCount:pRanges.reduce((s,r)=>s+rangeQty(r),0), leaveDays:pLeaveDays};
   });
 
   wrap.innerHTML = `
@@ -3759,7 +3726,7 @@ function renderStatsMonth(schedCount, workDays, leaveDays, leaveCount, rows, M2b
       </div>
       <div style="background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:7px 12px;display:flex;align-items:baseline;gap:7px;white-space:nowrap">
         <span style="font-size:18px;font-weight:700;color:var(--acc)">${schedCount}</span>
-        <span style="font-size:13px;color:var(--tx3)">등록 일정</span>
+        <span style="font-size:13px;color:var(--tx3)">소재 수량</span>
       </div>
     </div>
     ${topProjs.length?`<div style="width:fit-content;max-width:100%;background:var(--sf2);border:1px solid var(--bd);border-radius:10px;padding:14px 18px;margin-bottom:20px">
@@ -3777,7 +3744,7 @@ function renderStatsMonth(schedCount, workDays, leaveDays, leaveCount, rows, M2b
       <thead><tr style="border-bottom:2px solid var(--bd)">
         <th style="text-align:center;padding:8px 6px;font-size:13px;color:var(--tx3);width:40px">순위</th>
         <th style="text-align:left;padding:8px 14px 8px 10px;font-size:13px;color:var(--tx3);white-space:nowrap">팀원</th>
-        <th style="text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);white-space:nowrap">등록 일정</th>
+        <th style="text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);white-space:nowrap">소재 수량</th>
       </tr></thead>
       <tbody>
         ${[...rows].sort((a,b)=>b.schedCount-a.schedCount).map(({p,schedCount:sc},i)=>{
@@ -3801,7 +3768,7 @@ function renderStatsYear(people, M2b){
     yearWorkDays += getWorkingDays(y,m);
     tasks.forEach(task=>{
       (ranges[task.id]||[]).forEach(r=>{
-        if(dn(r.end)>=dn(wds[0]?.ds||'')&&dn(r.start)<=dn(wds[wds.length-1]?.ds||'')) yearSchedCount++;
+        if(dn(r.end)>=dn(wds[0]?.ds||'')&&dn(r.start)<=dn(wds[wds.length-1]?.ds||'')) yearSchedCount+=rangeQty(r);
       });
     });
     Object.values(leaves).forEach(arr=>(arr||[]).forEach(lv=>{
@@ -3830,7 +3797,7 @@ function renderStatsYear(people, M2b){
       </div>
       <div style="background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:7px 12px;display:flex;align-items:baseline;gap:7px;white-space:nowrap">
         <span style="font-size:18px;font-weight:700;color:var(--acc)">${yearSchedCount}</span>
-        <span style="font-size:13px;color:var(--tx3)">총 등록 일정</span>
+        <span style="font-size:13px;color:var(--tx3)">총 소재 수량</span>
       </div>
     </div>
     ${yearTopProjs.length?`<div style="width:fit-content;max-width:100%;background:var(--sf2);border:1px solid var(--bd);border-radius:10px;padding:14px 18px;margin-bottom:20px">
@@ -3856,7 +3823,7 @@ function renderStatsYear(people, M2b){
           const task = tasks.find(t=>t.personId===p.id);
           const total = months.reduce((s,{y,m})=>{
             const wds=getWeekdays(y,m);
-            return s+(task?ranges[task.id]||[]:[]).filter(r=>dn(r.end)>=dn(wds[0]?.ds||y+'-'+(m+1).toString().padStart(2,'0')+'-01')&&dn(r.start)<=dn(wds[wds.length-1]?.ds||y+'-'+(m+1).toString().padStart(2,'0')+'-31')).length;
+            return s+(task?ranges[task.id]||[]:[]).filter(r=>dn(r.end)>=dn(wds[0]?.ds||y+'-'+(m+1).toString().padStart(2,'0')+'-01')&&dn(r.start)<=dn(wds[wds.length-1]?.ds||y+'-'+(m+1).toString().padStart(2,'0')+'-31')).reduce((a,r)=>a+rangeQty(r),0);
           },0);
           return {p, task, total};
         }).sort((a,b)=>b.total-a.total);
@@ -3867,7 +3834,7 @@ function renderStatsYear(people, M2b){
             <td style="padding:8px 14px 8px 10px;font-size:14px;font-weight:600;color:var(--tx);white-space:nowrap"><span style="display:inline-flex;align-items:center;gap:6px">${avChip(p.id,p.name)}${p.name}</span></td>
             ${months.map(({y,m})=>{
               const wds=getWeekdays(y,m);
-              const sc=(task?ranges[task.id]||[]:[]).filter(r=>dn(r.end)>=dn(wds[0]?.ds||y+'-'+(m+1).toString().padStart(2,'0')+'-01')&&dn(r.start)<=dn(wds[wds.length-1]?.ds||y+'-'+(m+1).toString().padStart(2,'0')+'-31')).length;
+              const sc=(task?ranges[task.id]||[]:[]).filter(r=>dn(r.end)>=dn(wds[0]?.ds||y+'-'+(m+1).toString().padStart(2,'0')+'-01')&&dn(r.start)<=dn(wds[wds.length-1]?.ds||y+'-'+(m+1).toString().padStart(2,'0')+'-31')).reduce((a,r)=>a+rangeQty(r),0);
               return `<td style="text-align:center;padding:6px 8px;font-size:13px;font-family:'Pretendard',sans-serif;color:${sc>0?'var(--acc)':'var(--tx3)'}">${sc||'-'}</td>`;
             }).join('')}
           </tr>`;
@@ -6296,14 +6263,15 @@ function renderStats(){ /* 통계 표시 제거 */ }
 // ════════════════════════════════════════════
 //  GRM 공수 계산
 // ════════════════════════════════════════════
-let _grmView = 'person'; // 'person' | 'proj'
+// 일정 1건의 소재 수량: 제목에 "3종/3개/3건"처럼 적혀 있으면 그 수, 없으면 1 (영상은 1건=1종)
+// ponytail: 제목 표기에 기대는 어림 규칙 — 표기가 제각각이면 일정 창에 수량 칸을 따로 두기
+function rangeQty(r){ const m=/(\d+)\s*(?:종|개|건)/.exec(r.rtitle||''); return m ? Math.max(1,+m[1]) : 1; }
+let _grmView = 'person'; // 'person' | 'proj' | 'stats'
+let _grmStats = 'month'; // 통계 뷰: 'month' | 'year'
 function setGrmView(v){
   _grmView = v;
-  const btnP = document.getElementById('grm-view-person');
-  const btnJ = document.getElementById('grm-view-proj');
   // 색은 .grm-vbtn CSS가 담당 (인라인 생 hex는 다크모드에서 안 보임)
-  if(btnP) btnP.classList.toggle('active', v==='person');
-  if(btnJ) btnJ.classList.toggle('active', v==='proj');
+  ['person','proj','stats'].forEach(k=>document.getElementById('grm-view-'+k)?.classList.toggle('active', v===k));
   renderGRM();
 }
 function renderGRM(){
@@ -6312,14 +6280,26 @@ function renderGRM(){
   const M=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
   document.getElementById('grm-month-label').textContent=`${CY}년 ${M[CM]} (영업일 ${totalWD}일)`;
 
+  if(_grmView==='stats'){
+    // ── 통계 뷰 (리뷰 탭에서 옮김, 12-02) ──
+    const b=k=>`<button class="grm-vbtn${_grmStats===k?' active':''}" onclick="_grmStats='${k}';renderGRM()">${k==='month'?'월간':'연간'}</button>`;
+    document.getElementById('grm-grid').innerHTML=`<div style="grid-column:1/-1"><div style="display:flex;gap:4px;margin-bottom:16px">${b('month')}${b('year')}</div><div id="rv-admin-stats"></div></div>`;
+    renderReviewStats(_grmStats);
+    return;
+  }
+
   // person workload: for each person, count weekdays they have a range in this month
   const personDays={}; // personId → {projId → days}
   getPeople().forEach(p=>{personDays[p.id]={}});
+  // 소재 수량 = 이번 달에 걸친 일정 건수 (통계 뷰의 사람별 수량과 같은 기준)
+  const projCnt={}, personCnt={};
+  const mS=dn(wds[0].ds), mE=dn(wds[wds.length-1].ds);
 
   tasks.forEach(task=>{
     const pid=task.personId;
     (ranges[task.id]||[]).forEach(r=>{
       const proj=r.projectId;
+      if(dn(r.end)>=mS&&dn(r.start)<=mE){ const q=rangeQty(r); projCnt[proj]=(projCnt[proj]||0)+q; personCnt[pid]=(personCnt[pid]||0)+q; }
       // count overlap with this month's weekdays
       wds.forEach(({ds})=>{
         if(dn(ds)>=dn(r.start)&&dn(ds)<=dn(r.end)){
@@ -6365,10 +6345,10 @@ function renderGRM(){
     .reduce((s,[,d])=>s+(totalWD>0?Math.round(d/totalWD*100):0),0);
 
   // ── 월간 프로젝트 요약표 (두 뷰 공통, 맨 위) ──
-  let tblRows='', sumReal=0, sumAdj=0, hasAdj=false;
+  let tblRows='', sumReal=0, sumAdj=0, hasAdj=false, sumCnt=0;
   tableProjs.forEach(p=>{
-    const rp=realPct(p), ap=getProjAdj(p.id);
-    sumReal+=rp;
+    const rp=realPct(p), ap=getProjAdj(p.id), cnt=projCnt[p.id]||0;
+    sumReal+=rp; sumCnt+=cnt;
     if(ap!=null){ sumAdj+=ap; hasAdj=true; }
     tblRows+=`<tr style="border-bottom:1px solid var(--bd)">
       <td style="padding:9px 14px 9px 10px">
@@ -6379,6 +6359,7 @@ function renderGRM(){
       </td>
       <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx)">${rp}%</td>
       <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:${ap!=null?'var(--tx)':'var(--tx3)'}">${ap!=null?ap+'%':'-'}</td>
+      <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:${cnt?'var(--tx)':'var(--tx3)'}">${cnt?cnt+'종':'-'}</td>
     </tr>`;
   });
   const tableHtml = tableProjs.length ? `<div style="margin-bottom:16px;overflow-x:auto">
@@ -6388,12 +6369,14 @@ function renderGRM(){
         <th style="text-align:left;padding:8px 14px 8px 10px;font-size:13px;color:var(--tx3);font-weight:600;white-space:nowrap">프로젝트</th>
         <th style="text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);font-weight:600;width:78px;white-space:nowrap">실공수</th>
         <th style="text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);font-weight:600;width:78px;white-space:nowrap">보정공수</th>
+        <th style="text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);font-weight:600;width:78px;white-space:nowrap">소재 수량</th>
       </tr></thead>
       <tbody>${tblRows}
         <tr style="border-top:2px solid var(--bd);background:var(--sf2)">
           <td style="padding:9px 14px 9px 10px;font-size:15px;font-weight:700;color:var(--tx2);white-space:nowrap">합계</td>
           <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx)">${sumReal}%</td>
           <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:${hasAdj?'var(--tx)':'var(--tx3)'}">${hasAdj?sumAdj+'%':'-'}</td>
+          <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:${sumCnt?'var(--tx)':'var(--tx3)'}">${sumCnt?sumCnt+'종':'-'}</td>
         </tr>
       </tbody>
     </table>
@@ -6458,6 +6441,7 @@ function renderGRM(){
             <div style="font-size:13px;font-family:'Pretendard',sans-serif;color:var(--tx2);font-weight:600">${totalProjDays}인·일</div>
             <div style="font-size:13px;font-family:'Pretendard',sans-serif;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">실공수 ${pctSum}%</div>
             ${adjBadge}
+            <div style="font-size:13px;font-family:'Pretendard',sans-serif;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">소재 ${projCnt[proj.id]||0}종</div>
           </div>
         </div>
         <div class="grm-breakdown" style="height:8px;margin-bottom:8px">${segments}</div>
@@ -6553,6 +6537,7 @@ function renderGRM(){
         <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
           <div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:700;color:var(--tx)">실공수 ${usedPct}%</div>
           ${adjBadge}
+          <div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">소재 ${personCnt[person.id]||0}종</div>
         </div>
       </div>
       <div class="grm-breakdown" style="height:8px;margin-bottom:8px">${segments}${freeBar}</div>
