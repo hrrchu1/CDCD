@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1202-4</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1202-5</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6296,8 +6296,8 @@ function monthKindQty(y,m,pid,pf){ const w=getWeekdays(y,m); return w.length ? k
 // 웹보드 프로젝트 (12-02 주인님 「hangame / 로얄홀덤 모바일포커 PC포커 섯다 신맞고 클래식 로우바둑이까지」)
 // ponytail: 프로젝트 이름으로 맞춤 — 이름을 바꾸거나 웹보드가 늘면 여기도 고치기 (자주 바뀌면 프로젝트 창에 체크 칸)
 const WEBBOARD=['hangame','로얄홀덤','모바일포커','PC포커','섯다','신맞고','클래식','로우바둑이'];
-const isWebboard=r=>WEBBOARD.includes(PROJECTS.find(p=>p.id===r.projectId)?.name);
-// 제작물 총합 표: 웹보드 / 웹보드 외 / 합계 × 종류. q(pf) = 그 조건의 종류별 수량 4칸
+const isWbProj=id=>WEBBOARD.includes(PROJECTS.find(p=>p.id===id)?.name), isWebboard=r=>isWbProj(r.projectId);
+// 제작물 총합 표: 웹보드 / 비웹보드 / 합계 × 종류. q(pf) = 그 조건의 종류별 수량 4칸
 function qtyTotals(q){
   const td=(n,k,b)=>`<td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:${b?700:500};color:${n?'var(--tx)':'var(--tx3)'}">${n?n+kindUnit(k):'-'}</td>`;
   return `<table style="width:auto;min-width:0;max-width:100%;border-collapse:collapse;margin-bottom:20px">
@@ -6305,7 +6305,7 @@ function qtyTotals(q){
         <th style="text-align:left;padding:8px 14px 8px 10px;font-size:13px;color:var(--tx3);white-space:nowrap">제작물</th>
         ${KINDS.map(k=>`<th style="text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);white-space:nowrap">${k}</th>`).join('')}
       </tr></thead>
-      <tbody>${[['웹보드',q(isWebboard)],['웹보드 외',q(r=>!isWebboard(r))],['합계',q()]].map(([t,c],i)=>`<tr style="${i===2?'border-top:2px solid var(--bd);background:var(--sf2)':'border-bottom:1px solid var(--bd)'}">
+      <tbody>${[['웹보드',q(isWebboard)],['비웹보드',q(r=>!isWebboard(r))],['합계',q()]].map(([t,c],i)=>`<tr style="${i===2?'border-top:2px solid var(--bd);background:var(--sf2)':'border-bottom:1px solid var(--bd)'}">
         <td style="padding:9px 14px 9px 10px;font-size:15px;font-weight:700;color:var(--tx${i===2?'2':''});white-space:nowrap">${t}</td>${c.map((n,k)=>td(n,k,i===2)).join('')}
       </tr>`).join('')}</tbody>
     </table>`;
@@ -6340,14 +6340,14 @@ function renderGRM(){
   const personDays={}; // personId → {projId → days}
   getPeople().forEach(p=>{personDays[p.id]={}});
   // 소재 수량 = 이번 달에 걸친 일정 건수 (통계 뷰의 사람별 수량과 같은 기준)
-  const projCnt={}, personCnt={}; // [이미지, 영상, 플레이어블, 기타]
+  const projCnt={}, personCnt={}; // projCnt[프로젝트] = [이미지, 영상, 플레이어블, 기타] · personCnt[사람] = [웹보드 4칸, 비웹보드 4칸]
   const mS=dn(wds[0].ds), mE=dn(wds[wds.length-1].ds);
 
   tasks.forEach(task=>{
     const pid=task.personId;
     (ranges[task.id]||[]).forEach(r=>{
       const proj=r.projectId;
-      if(dn(r.end)>=mS&&dn(r.start)<=mE){ const q=rangeQty(r), k=rangeKind(r,pid); (projCnt[proj]=projCnt[proj]||[0,0,0,0])[k]+=q; (personCnt[pid]=personCnt[pid]||[0,0,0,0])[k]+=q; }
+      if(dn(r.end)>=mS&&dn(r.start)<=mE){ const q=rangeQty(r), k=rangeKind(r,pid); (projCnt[proj]=projCnt[proj]||[0,0,0,0])[k]+=q; (personCnt[pid]=personCnt[pid]||[[0,0,0,0],[0,0,0,0]])[isWbProj(proj)?0:1][k]+=q; }
       // count overlap with this month's weekdays
       wds.forEach(({ds})=>{
         if(dn(ds)>=dn(r.start)&&dn(ds)<=dn(r.end)){
@@ -6396,10 +6396,21 @@ function renderGRM(){
   let tblRows='', sumReal=0, sumAdj=0, hasAdj=false;
   const sumCnt=[0,0,0,0];
   const qtds=c=>c.map((n,k)=>`<td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:${n?'var(--tx)':'var(--tx3)'}">${n?n+kindUnit(k):'-'}</td>`).join('');
-  tableProjs.forEach(p=>{
+  // 웹보드 → 비웹보드 순으로 묶고, 묶음마다 소계 줄 (12-02 주인님 「작업자별 프로젝트 별로도 웹보드 비웹보드 나눠서」)
+  const sumTr=(label,real,adj,has,cnt,top)=>`<tr style="${top?'border-top:2px solid var(--bd);':'border-bottom:1px solid var(--bd);'}background:var(--sf2)">
+          <td style="padding:9px 14px 9px 10px;font-size:15px;font-weight:700;color:var(--tx2);white-space:nowrap">${label}</td>
+          <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx)">${real}%</td>
+          <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:${has?'var(--tx)':'var(--tx3)'}">${has?adj+'%':'-'}</td>
+          ${qtds(cnt)}
+        </tr>`;
+  [['웹보드',true],['비웹보드',false]].forEach(([gLabel,wb])=>{
+   const gp=tableProjs.filter(p=>isWbProj(p.id)===wb);
+   if(!gp.length) return;
+   let gReal=0, gAdj=0, gHas=false; const gCnt=[0,0,0,0];
+   gp.forEach(p=>{
     const rp=realPct(p), ap=getProjAdj(p.id), cnt=projCnt[p.id]||[0,0,0,0];
-    sumReal+=rp; cnt.forEach((n,k)=>sumCnt[k]+=n);
-    if(ap!=null){ sumAdj+=ap; hasAdj=true; }
+    gReal+=rp; cnt.forEach((n,k)=>gCnt[k]+=n);
+    if(ap!=null){ gAdj+=ap; gHas=true; }
     tblRows+=`<tr style="border-bottom:1px solid var(--bd)">
       <td style="padding:9px 14px 9px 10px">
         <div style="display:flex;align-items:center;gap:8px">
@@ -6411,6 +6422,10 @@ function renderGRM(){
       <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:${ap!=null?'var(--tx)':'var(--tx3)'}">${ap!=null?ap+'%':'-'}</td>
       ${qtds(cnt)}
     </tr>`;
+   });
+   tblRows+=sumTr(gLabel+' 소계',gReal,gAdj,gHas,gCnt);
+   sumReal+=gReal; gCnt.forEach((n,k)=>sumCnt[k]+=n);
+   if(gHas){ sumAdj+=gAdj; hasAdj=true; }
   });
   const tableHtml = tableProjs.length ? `<div style="margin-bottom:16px;overflow-x:auto">
     <div style="font-size:14px;font-weight:700;color:var(--tx2);margin-bottom:6px">${CY}년 ${M[CM]} 프로젝트별 공수</div>
@@ -6422,12 +6437,7 @@ function renderGRM(){
         ${KINDS.map(k=>`<th style="text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);font-weight:600;width:78px;white-space:nowrap">${k}</th>`).join('')}
       </tr></thead>
       <tbody>${tblRows}
-        <tr style="border-top:2px solid var(--bd);background:var(--sf2)">
-          <td style="padding:9px 14px 9px 10px;font-size:15px;font-weight:700;color:var(--tx2);white-space:nowrap">합계</td>
-          <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx)">${sumReal}%</td>
-          <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:${hasAdj?'var(--tx)':'var(--tx3)'}">${hasAdj?sumAdj+'%':'-'}</td>
-          ${qtds(sumCnt)}
-        </tr>
+        ${sumTr('합계',sumReal,sumAdj,hasAdj,sumCnt,true)}
       </tbody>
     </table>
   </div>` : '';
@@ -6442,7 +6452,10 @@ function renderGRM(){
     if(!tableProjs.length){
       html='<div style="color:var(--tx2);font-size:15px;padding:20px;text-align:center">이번 달 등록된 일정이 없어요</div>';
     }
-    activeProjs.forEach(proj=>{
+    let lastGrp='';
+    [...activeProjs.filter(p=>isWbProj(p.id)), ...activeProjs.filter(p=>!isWbProj(p.id))].forEach(proj=>{
+      const grp=isWbProj(proj.id)?'웹보드':'비웹보드';
+      if(grp!==lastGrp){ html+=`<div style="font-size:14px;font-weight:700;color:var(--tx2);margin:${lastGrp?'20px':'0'} 0 8px">${grp}</div>`; lastGrp=grp; }
       const pd=projPersonDays[proj.id]||{};
       const totalProjDays=Object.values(pd).reduce((a,b)=>a+b,0);
       const memberEntries=Object.entries(pd).sort((a,b)=>b[1]-a[1]);
@@ -6561,6 +6574,13 @@ function renderGRM(){
       ? `<div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">보정 ${adjTotal}%</div>`
       : '';
 
+    // 웹보드 / 비웹보드 배지: 그 묶음의 실공수% + 종류별 수량 (둘 다 0 이면 안 그림)
+    const grpBadges=[['웹보드',true],['비웹보드',false]].map(([label,wb])=>{
+      const d=projEntries.filter(([projId])=>isWbProj(projId)===wb).reduce((s,[,x])=>s+x,0);
+      const txt=kindText(personCnt[person.id]?.[wb?0:1]);
+      return (d||txt) ? `<div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2);white-space:nowrap"><b>${label}</b> ${totalWD>0?Math.round(d/totalWD*100):0}%${txt?' · '+txt:''}</div>` : '';
+    }).join('');
+
     const emptyMsg=tagEntries.length===0
       ? `<span style="font-size:13px;color:var(--tx3)">이번 달 등록된 일정 없음</span>`
       : '';
@@ -6584,10 +6604,10 @@ function renderGRM(){
           <div style="font-size:15px;font-weight:700;color:var(--tx)">${person.name}</div>
           <div style="font-size:13px;color:var(--tx3);font-weight:500">${person.role}</div>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+        <div style="display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap">
           <div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:700;color:var(--tx)">실공수 ${usedPct}%</div>
           ${adjBadge}
-          ${kindText(personCnt[person.id])?`<div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">${kindText(personCnt[person.id])}</div>`:''}
+          ${grpBadges}
         </div>
       </div>
       <div class="grm-breakdown" style="height:8px;margin-bottom:8px">${segments}${freeBar}</div>
