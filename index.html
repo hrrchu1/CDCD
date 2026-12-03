@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-5</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-6</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6310,8 +6310,12 @@ function qtyTotals(q){
       </tr>`).join('')}</tbody>
     </table>`;
 }
-// 임의 비용 단가(만원, 1set) — 12-03 주인님: 배너 130 · 영상 510 · 배너 영상화 150(100 에서 올림) · 플레이어블애드 150(350 에서 줄임). 기타는 값 없음 → 안 셈
-const COSTS=[['배너',130],['영상',510],['배너 영상화',150],['플레이어블',150]];
+// 임의 비용 단가(만원, 1set) — 12-03 주인님 마지막 표: 영상 510 · 배너 영상화 130 · 배너 130 · 배너+영상화 세트 200 · 인터렉티브(= 플레이어블) 150. 기타는 값 없음 → 안 셈
+const COSTS=[['배너',130],['영상',510],['배너 영상화',130],['플레이어블',150],['배너+영상화 세트',200]];
+const taskOf=r=>(/tasks\/(\d{10,})/.exec(r.text||'')||[])[1]||'';   // 메모 속 두레이 업무 주소의 id (없으면 '')
+// 세트 묶기: pair[업무 id]=[배너 수량, 영상화 수량] → 둘 중 적은 쪽만큼 낱개 둘을 빼고 세트로 (q = COSTS 순서 수량, 그 자리에서 고침)
+// ponytail: 같은 두레이 업무 + 같은 달에 둘 다 있을 때만 묶음 — 달이 갈리면(11월 배너 · 12월 영상화) 낱개로 셈. 달을 넘겨 묶으려면 전체 막대에서 pair 를 만들 것
+function pairSets(q,pair){ Object.values(pair).forEach(([b,v])=>{ const s=Math.min(b,v); q[0]-=s; q[2]-=s; q[4]+=s; }); return q; }
 // 비용 칸 번호(COSTS 순서, 기타 = -1). 배너 영상화 = 종류가 영상이면서 제목에 「영상화」「모션화」 또는 「m」(모션화 줄임)
 // ponytail: 영상화는 제목 낱말로만 가름 — 자주 틀리면 일정 창에서 고르는 종류로 올리기
 function costKind(r,pid){ const k=rangeKind(r,pid); return k===3?-1 : k===2?3 : k===0?0 : /영상화|모션화|^\s*m\s*$/i.test(r.rtitle||'')?2:1; }
@@ -6320,7 +6324,7 @@ const manwon=n=>n?((n>=10000?Math.floor(n/10000)+'억 ':'')+(n%10000?(n%10000).t
 const kindUnit=k=>k===3?'건':'종', kindSum=c=>c.reduce((a,b)=>a+b,0);
 const kindText=c=>(c||[]).map((n,k)=>n?`${KINDS[k]} ${n}${kindUnit(k)}`:'').filter(Boolean).join(' · '); // "이미지 3종 · 영상 2종" (0 은 뺌)
 console.assert(rangeQty({rtitle:'2'})===2 && rangeQty({rtitle:'v+B3종'})===3 && rangeQty({rtitle:'3초 드립니다'})===1 && rangeQty({rtitle:'영상화5'})===5 && rangeQty({rtitle:'슬롯2'})===1
-  && costSum([1,1,1,1])===940 && costKind({kind:'영상',rtitle:'영상화5'})===2 && costKind({kind:'영상',rtitle:'무협편'})===1 && costKind({kind:'이미지',rtitle:'배너화'})===0 && costKind({kind:'기타'})===-1 && manwon(20550)==='2억 550만원' && manwon(20000)==='2억원'
+  && costSum([1,1,1,1,1])===1120 && pairSets([6,0,3,0,0],{a:[6,3],b:[0,0]}).join()==='3,0,0,0,3' && taskOf({text:'<a href="https://x/tasks/1234567890123">'})==='1234567890123' && costKind({kind:'영상',rtitle:'영상화5'})===2 && costKind({kind:'영상',rtitle:'무협편'})===1 && costKind({kind:'이미지',rtitle:'배너화'})===0 && costKind({kind:'기타'})===-1 && manwon(20550)==='2억 550만원' && manwon(20000)==='2억원'
   && rangeKind({rtitle:'playable'})===2 && rangeKind({rtitle:'명장면 배너 영상화'})===1 && rangeKind({kind:'기타',rtitle:'영상'})===3, '소재 수량·종류 규칙');
 let _grmView = 'person'; // 'person' | 'proj' | 'stats'
 let _grmStats = 'month'; // 통계 뷰: 'month' | 'year'
@@ -6350,13 +6354,13 @@ function renderGRM(){
   // 소재 수량 = 이번 달에 걸친 일정 건수 (통계 뷰의 사람별 수량과 같은 기준)
   const projCnt={}, personCnt={}; // projCnt[프로젝트] = [이미지, 영상, 플레이어블, 기타] · personCnt[사람] = [웹보드 4칸, 비웹보드 4칸]
   const mS=dn(wds[0].ds), mE=dn(wds[wds.length-1].ds);
-  const wbCostQ=[0,0,0,0]; // 웹보드 임의 비용용 수량 (COSTS 순서)
+  const wbCostQ=[0,0,0,0,0], wbPair={}; // 웹보드 임의 비용용 수량 (COSTS 순서) · 업무별 [배너, 영상화] 수량
 
   tasks.forEach(task=>{
     const pid=task.personId;
     (ranges[task.id]||[]).forEach(r=>{
       const proj=r.projectId;
-      if(dn(r.end)>=mS&&dn(r.start)<=mE){ const q=rangeQty(r), k=rangeKind(r,pid), ck=costKind(r,pid); if(ck>=0&&isWbProj(proj)) wbCostQ[ck]+=q; (projCnt[proj]=projCnt[proj]||[0,0,0,0])[k]+=q; (personCnt[pid]=personCnt[pid]||[[0,0,0,0],[0,0,0,0]])[isWbProj(proj)?0:1][k]+=q; }
+      if(dn(r.end)>=mS&&dn(r.start)<=mE){ const q=rangeQty(r), k=rangeKind(r,pid), ck=costKind(r,pid); if(ck>=0&&isWbProj(proj)){ wbCostQ[ck]+=q; const t=ck===0||ck===2?taskOf(r):''; if(t) (wbPair[t]=wbPair[t]||[0,0])[ck/2]+=q; } (projCnt[proj]=projCnt[proj]||[0,0,0,0])[k]+=q; (personCnt[pid]=personCnt[pid]||[[0,0,0,0],[0,0,0,0]])[isWbProj(proj)?0:1][k]+=q; }
       // count overlap with this month's weekdays
       wds.forEach(({ds})=>{
         if(dn(ds)>=dn(r.start)&&dn(ds)<=dn(r.end)){
@@ -6366,6 +6370,8 @@ function renderGRM(){
       });
     });
   });
+
+  pairSets(wbCostQ,wbPair);
 
   // project aggregate: sum across all people
   const projDays={}; // projId → total days across team
