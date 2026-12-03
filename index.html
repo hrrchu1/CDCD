@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-27</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-28</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6360,7 +6360,7 @@ function wbYearTable(){
   let tA=0, tG=0, tC=0, rows='';
   for(let m=START;m<12;m++){ const {adj,goal,cost}=wbMonth(CY,m); tA+=adj; tG+=goal; tC+=cost; rows+=`<tr style="${T_ROW}">${tTd(m+1+'월',true)}${tTd(pctMM(adj),0,0,SAME_BG)}${tTd(has?manwon(goal):'-',0,0,SAME_BG)}${tTd(manwon(cost))}${diffTd(cost-goal)}</tr>`; }
   return `<table style="${T_TABLE};margin-bottom:20px">
-      <thead><tr style="${T_HEAD}">${tTh('웹보드',true)}${['기입MM','기입MM 환산제작비','실제작비','+금액'].map((h,i)=>tTh(h,0,i<2?SAME_BG:'')).join('')}</tr></thead>
+      <thead><tr style="${T_HEAD}">${tTh('웹보드',true)}${['입력MM','환산제작비','청구 금액','+금액'].map((h,i)=>tTh(h,0,i<2?SAME_BG:'')).join('')}</tr></thead>
       <tbody>${rows}<tr style="${T_SUM}">${tTd('합계',true)}${tTd(pctMM(tA),0,0,SAME_BG)}${tTd(has?manwon(tG):'-',0,0,SAME_BG)}${tTd(manwon(tC))}${tTd(has?sign(tC-tG):'-')}</tr></tbody>
     </table>`;
 }
@@ -6431,24 +6431,24 @@ function renderGRM(){
   const adjPct=pj=>getPeople().reduce((s,p)=>{ const v=getAdj(p.id,pj.id), d=projPersonDays[pj.id]?.[p.id]||0; return v==null?s:s+v-(totalWD>0?Math.round(d/totalWD*100):0); },realPct(pj));
   // 웹보드 → 비웹보드 순으로 묶고, 묶음마다 소계 줄 (12-02 주인님 「작업자별 프로젝트 별로도 웹보드 비웹보드 나눠서」)
   // 임의 비용 칸은 관리자에게만 (12-03 주인님). ponytail: 화면에서만 가림 — 단가는 페이지 소스에 그대로 있음. 진짜로 숨기려면 단가를 cdcd_secrets 로
-  // 칸 자리 = 수량 5칸 · 실공수 · 보정공수 · 제작비 총액 (12-03 주인님이 적어 주신 순서)
+  // 칸 자리 = 프로젝트 · 소재 종류 5칸 · 청구 금액 ㅣ 투입MM · 입력MM · 환산제작비 (12-03 주인님 「프로젝트/ 소재 종류 / 청구 금액 ㅣ 투입mm / 입력mm / 환산제작비 이렇게 나누자」) — 두 묶음 사이 = 굵은 세로줄 DIV
   // 소계 줄 = 뒤집은 띠(밝은 화면 검정·어두운 화면 흰색), 합계 = 라임 (12-03 주인님 「웹보드소계와 비웹보드 소계 눈에 더 잘띄게」)
+  const DIV='border-left:2px solid var(--tx3);';
   const numTd=(v,bg='')=>`<td style="${bg}padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx);white-space:nowrap">${v}</td>`;
-  // 제작비 총액 글씨 색 = 목표금액보다 많으면(플러스) 빨강 · 적으면(마이너스) 파랑, 단가가 있는 브라우저에서만. 차액은 안 적음 (12-03 주인님 「얼마나 플러스됬는지는 적지말구 제작비 총액 색만 … 1억 3,020만원이 빨간색으루」 — 따로 있던 마지막 줄 「웹보드 투입공수 대비」 도 없앰). 칸에 마우스를 올리면 내역
-  const costTd=(c,goal)=>{ if(!_isAdmin) return ''; if(c==null) return numTd('');
-    // 12-03 다시: 금액은 기본 글씨색, 옆 괄호에 목표금액보다 얼마 더(덜) 벌었는지 — 더 벌면 빨강 · 못 벌면 파랑 (주인님 「1억 3020만원 옆에 괄호치고 얼마 더 벌었는지도 … 1억 3020만원은 흰색 (더벌면 빨간색, 못벌면 파란색)」)
-    const d=Object.keys(MM_RATE).length?Math.round(costSum(c)-goal):0;
-    return `<td title="${COSTS.map(([n,p],i)=>c[i]?`${n} ${c[i]} × ${p}만`:'').filter(Boolean).join(' + ')}" style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx);white-space:nowrap">${manwon(costSum(c))}${d?` <span style="color:${d>0?'#F04452':'#3182F6'}">(${d>0?'+':'-'}${manwon(Math.abs(d))})</span>`:''}</td>`; };
+  // 청구 금액(옛 이름 제작비 총액 → 실제작비) = 세트 단가 × 수량, 관리자만. 칸에 마우스를 올리면 내역
+  const costTd=c=>!_isAdmin?'':c==null?numTd(''):`<td title="${COSTS.map(([n,p],i)=>c[i]?`${n} ${c[i]} × ${p}만`:'').filter(Boolean).join(' + ')}" style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx);white-space:nowrap">${manwon(costSum(c))}</td>`;
   // 목표금액(화면 이름 「환산제작비」 — 12-03 주인님 「목표 금액이 아니라 공수를 제작비로 환산하면 나오는 금액」, 제작비 총액은 「실제작비」) = 실공수를 토대로 벌어야 하는 돈 = 사람별 실공수 × 그 사람 월 단가 (12-03 주인님 「제작비 총액 앞에 … 이걸 목표금액이라고하자」). 관리자만 · 단가(cd_mm)가 없는 브라우저에선 「-」
   // 기입MM 기준 (adjPct 와 같은 셈 — 사람별로 적은 값이 있으면 그 값, 없으면 투입MM) — 12-03 주인님이 이름을 「기입MM 환산제작비」 로
   const goalOf=pj=>getPeople().reduce((a,p)=>{ const v=getAdj(p.id,pj.id), d=projPersonDays[pj.id]?.[p.id]||0; return v==null?a:a+(v-(totalWD>0?Math.round(d/totalWD*100):0))/100*mmRate(p.id); },
     Object.entries(projPersonDays[pj.id]||{}).reduce((a,[pid,d])=>a+(totalWD>0?Math.round(d/totalWD*100):0)/100*mmRate(pid),0));
   // 금액(목표금액·제작비 총액)은 웹보드에만 — 비웹보드 줄·비웹보드 소계·합계 줄은 빈칸 (12-03 주인님 「비웹보드는 금액계산 하지마 합계금액도 금액 계산하지마」). g = null 이면 빈칸
-  const goalTd=g=>!_isAdmin?'':numTd(g==null?'':manwon(Math.round(g)),SAME_BG);
+  // 환산제작비 옆 괄호 = 청구 금액 − 환산제작비 — 더 벌면 빨강 · 못 벌면 파랑 (12-03 주인님 「(+6816만원) 플러스 된금액은 환산제작비 옆에 붙이자」 — 그 전엔 청구 금액 옆). 단가가 있는 브라우저 · 청구 금액이 있는 줄(웹보드 소계)에만
+  const goalTd=(g,c)=>{ if(!_isAdmin) return ''; const d=c&&g!=null&&Object.keys(MM_RATE).length?Math.round(costSum(c)-g):0;
+    return numTd(g==null?'':manwon(Math.round(g))+(d?` <span style="color:${d>0?'#F04452':'#3182F6'}">(${d>0?'+':'-'}${manwon(Math.abs(d))})</span>`:''),SAME_BG); };
   const sumTr=(label,real,adj,goal,cnt,top,cost)=>`<tr style="${top?'border-top:2px solid var(--bd);background:var(--key);--tx:#171717;--tx2:#171717;--tx3:#17171799':'background:var(--acc);--tx:var(--bg);--tx2:var(--bg);--tx3:color-mix(in srgb,var(--bg) 55%,transparent)'}">
           <td style="padding:9px 14px 9px 10px;font-size:15px;font-weight:700;color:var(--tx2);white-space:nowrap">${label}</td>
           ${qtds(cnt)}
-          ${numTd(pctMM(real))}${numTd(pctMM(adj),SAME_BG)}${goalTd(goal)}${costTd(cost||null,goal)}
+          ${costTd(cost||null)}${numTd(pctMM(real),DIV)}${numTd(pctMM(adj),SAME_BG)}${goalTd(goal,cost||null)}
         </tr>`;
   [['웹보드',true],['비웹보드',false]].forEach(([gLabel,wb])=>{
    const gp=tableProjs.filter(p=>isWbProj(p.id)===wb);
@@ -6465,7 +6465,7 @@ function renderGRM(){
         </div>
       </td>
       ${qtds(cnt)}
-      ${numTd(pctMM(rp))}${numTd(pctMM(ap),SAME_BG)}${goalTd(wb?gl:null)}${costTd(null)}
+      ${costTd(null)}${numTd(pctMM(rp),DIV)}${numTd(pctMM(ap),SAME_BG)}${goalTd(wb?gl:null)}
     </tr>`;
    });
    tblRows+=sumTr(gLabel+' 소계',gReal,gAdj,wb?gGoal:null,gCnt,false,wb&&wbCostQ);
@@ -6477,8 +6477,8 @@ function renderGRM(){
     <table style="width:auto;min-width:0;max-width:100%;border-collapse:collapse">
       <thead><tr style="border-bottom:2px solid var(--bd)">
         <th style="text-align:left;padding:8px 14px 8px 10px;font-size:13px;color:var(--tx3);font-weight:600;white-space:nowrap">프로젝트</th>
-        ${[...TBL_KINDS,'투입MM','기입MM'].map(k=>`<th style="${k==='기입MM'?SAME_BG:''}text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);font-weight:600;width:78px;white-space:nowrap">${k}</th>`).join('')}
-        ${_isAdmin?['기입MM 환산제작비','실제작비'].map(k=>`<th style="${k==='실제작비'?'':SAME_BG}text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);font-weight:600;white-space:nowrap">${k}</th>`).join(''):''}
+        ${[...TBL_KINDS.map(k=>[k,'width:78px;']),...(_isAdmin?[['청구 금액','']]:[]),['투입MM',DIV+'width:78px;'],['입력MM',SAME_BG+'width:78px;'],...(_isAdmin?[['환산제작비',SAME_BG]]:[])]
+          .map(([k,st])=>`<th style="${st}text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);font-weight:600;white-space:nowrap">${k}</th>`).join('')}
       </tr></thead>
       <tbody>${tblRows}
         ${sumTr('합계',sumReal,sumAdj,null,sumCnt,true)}
@@ -6509,7 +6509,7 @@ function renderGRM(){
         const pct=totalWD>0?Math.round(d/totalWD*100):0;
         const adjVal=getAdj(personId,proj.id);
         const adjHtml=`<span style="display:inline-flex;align-items:center;gap:4px;margin-left:8px">
-          <span style="font-size:13px;color:var(--tx3)">기입</span>
+          <span style="font-size:13px;color:var(--tx3)">입력</span>
           <input type="number" class="no-spin" min="0" max="200" placeholder="-"
             value="${adjVal??''}"
             onblur="setAdj('${personId}','${proj.id}',this.value);renderGRM()" ${_isAdmin?'':'disabled'}
@@ -6536,7 +6536,7 @@ function renderGRM(){
       const pctSum = memberEntries.reduce((s,[,d])=>s+(totalWD>0?Math.round(d/totalWD*100):0),0);
       const adjSum = getProjAdj(proj.id);
       const adjBadge = adjSum!=null
-        ? `<div style="font-size:13px;font-family:'Pretendard',sans-serif;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">기입 ${adjSum}%</div>`
+        ? `<div style="font-size:13px;font-family:'Pretendard',sans-serif;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">입력 ${adjSum}%</div>`
         : '';
       html+=`<div class="grm-card" style="margin-bottom:12px">
         <div style="margin-bottom:8px">
@@ -6588,7 +6588,7 @@ function renderGRM(){
       const adjVal=getAdj(person.id,projId);
       const isManual = manualProjIds.includes(projId);
       const adjHtml=`<span style="display:inline-flex;align-items:center;gap:4px;margin-left:8px">
-        <span style="font-size:13px;color:var(--tx3)">기입</span>
+        <span style="font-size:13px;color:var(--tx3)">입력</span>
         <input type="number" class="no-spin" min="0" max="200" placeholder="-"
           value="${adjVal??''}"
           onblur="setAdj('${person.id}','${projId}',this.value);renderGRM()" ${_isAdmin?'':'disabled'}
@@ -6615,7 +6615,7 @@ function renderGRM(){
     }, 0);
     const hasAdj = tagEntries.some(([projId])=>getAdj(person.id,projId)!=null);
     const adjBadge = hasAdj
-      ? `<div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">기입 ${adjTotal}%</div>`
+      ? `<div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">입력 ${adjTotal}%</div>`
       : '';
 
     // 웹보드 / 비웹보드 배지: 그 묶음의 실공수% + 종류별 수량 (둘 다 0 이면 안 그림)
@@ -6674,7 +6674,7 @@ function getAdj(personId, projId){
   return grmAdj?.[ym]?.[personId]?.[projId] ?? null;
 }
 function setAdj(personId, projId, val){
-  if(!_isAdmin){ showToast('관리자만 기입MM 을 적을 수 있어요','error'); return; }
+  if(!_isAdmin){ showToast('관리자만 입력MM 을 적을 수 있어요','error'); return; }
   const ym=grmYM();
   if(!grmAdj[ym]) grmAdj[ym]={};
   if(!grmAdj[ym][personId]) grmAdj[ym][personId]={};
