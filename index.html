@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-11</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-12</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6316,7 +6316,9 @@ const COSTS=[['배너',130],['영상',510],['배너 영상화',130],['인터렉�
 // 넣는 법: 주소 끝에 #mm=팀원id:단가,팀원id:단가… 를 붙여 한 번 열면 저장하고 주소에서 지움 (값이 없으면 그 줄을 안 그림)
 // ponytail: 브라우저마다 한 번씩 넣어야 함 — 여러 기기에서 쓰게 되면 관리자 비번으로만 읽는 Supabase 값으로
 const parseMM=s=>Object.fromEntries(String(s||'').split(',').map(x=>x.split(':')).filter(x=>+x[1]>0).map(([k,v])=>[k.trim(),+v]));
-if(location.hash.startsWith('#mm=')){ localStorage.setItem('cd_mm',decodeURIComponent(location.hash.slice(4))); history.replaceState(null,'',location.pathname+location.search); }
+// 이미 열어 둔 탭 주소창에 링크를 붙여 넣으면 페이지를 새로 안 읽어 저장이 안 됐음(12-03 주인님 「목표금액 왜 안떠?」) → 주소 끝이 바뀔 때도 저장하고 새로 읽음
+const mmImport=()=>{ if(!location.hash.startsWith('#mm=')) return false; localStorage.setItem('cd_mm',decodeURIComponent(location.hash.slice(4))); history.replaceState(null,'',location.pathname+location.search); return true; };
+mmImport(); addEventListener('hashchange',()=>{ if(mmImport()) location.reload(); });
 const MM_RATE=parseMM(localStorage.getItem('cd_mm'));
 const mmRate=pid=>MM_RATE[pid]||0;
 const COST_ORDER=[1,2,0,3,4];   // 내역 표에 보여 주는 순서 = 주인님 단가표 순서 (영상 · 배너 영상화 · 배너 · 인터렉티브 · 세트)
