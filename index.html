@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-14</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-15</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6430,10 +6430,10 @@ function renderGRM(){
   // 칸 자리 = 수량 5칸 · 실공수 · 보정공수 · 제작비 총액 (12-03 주인님이 적어 주신 순서)
   // 소계 줄 = 뒤집은 띠(밝은 화면 검정·어두운 화면 흰색), 합계 = 라임 (12-03 주인님 「웹보드소계와 비웹보드 소계 눈에 더 잘띄게」)
   const numTd=v=>`<td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx);white-space:nowrap">${v}</td>`;
-  // 제작비 총액 옆에 목표금액 대비 +/− 를 적음: 플러스 빨강 · 마이너스 파랑, 단가가 있는 브라우저에서만 (12-03 주인님 「플러스면 빨간글씨로 마이너스면 파란글씨로」「그냥 제작비 총액옆에 적어주면 되는데」 — 따로 있던 마지막 줄 「웹보드 투입공수 대비」 는 없앰). 칸에 마우스를 올리면 내역
+  // 제작비 총액 글씨 색 = 목표금액보다 많으면(플러스) 빨강 · 적으면(마이너스) 파랑, 단가가 있는 브라우저에서만. 차액은 안 적음 (12-03 주인님 「얼마나 플러스됬는지는 적지말구 제작비 총액 색만 … 1억 3,020만원이 빨간색으루」 — 따로 있던 마지막 줄 「웹보드 투입공수 대비」 도 없앰). 칸에 마우스를 올리면 내역
   const costTd=(c,goal)=>{ if(!_isAdmin) return ''; if(c==null) return numTd('');
-    const d=Math.round(costSum(c)-goal);
-    return `<td title="${COSTS.map(([n,p],i)=>c[i]?`${n} ${c[i]} × ${p}만`:'').filter(Boolean).join(' + ')}" style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx);white-space:nowrap">${manwon(costSum(c))}${Object.keys(MM_RATE).length&&d?`<span style="margin-left:10px;color:${d>0?'#F04452':'#3182F6'}">${d>0?'+':'-'}${manwon(Math.abs(d))}</span>`:''}</td>`; };
+    const d=Object.keys(MM_RATE).length?Math.round(costSum(c)-goal):0;
+    return `<td title="${COSTS.map(([n,p],i)=>c[i]?`${n} ${c[i]} × ${p}만`:'').filter(Boolean).join(' + ')}" style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:${d>0?'#F04452':d<0?'#3182F6':'var(--tx)'};white-space:nowrap">${manwon(costSum(c))}</td>`; };
   // 목표금액 = 실공수를 토대로 벌어야 하는 돈 = 사람별 실공수 × 그 사람 월 단가 (12-03 주인님 「제작비 총액 앞에 … 이걸 목표금액이라고하자」). 관리자만 · 단가(cd_mm)가 없는 브라우저에선 「-」
   const goalOf=pj=>Object.entries(projPersonDays[pj.id]||{}).reduce((a,[pid,d])=>a+(totalWD>0?Math.round(d/totalWD*100):0)/100*mmRate(pid),0);
   const goalTd=g=>!_isAdmin?'':numTd(manwon(Math.round(g)));
