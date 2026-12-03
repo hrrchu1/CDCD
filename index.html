@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-19</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-20</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -3787,6 +3787,7 @@ function renderStatsYear(people, M2b){
         <span style="font-size:13px;color:var(--tx3)">총 영업일</span>
       </div>
     </div>
+    ${wbYearTable()}
     ${qtyTotals(pf=>months.map(({y,m})=>monthKindQty(y,m,null,pf)).reduce((a,c)=>a.map((n,k)=>n+c[k]),[0,0,0,0]))}
     ${yearTopProjs.length?`<div style="width:fit-content;max-width:100%;background:var(--sf2);border:1px solid var(--bd);border-radius:10px;padding:14px 18px;margin-bottom:20px">
       <div style="font-size:14px;font-weight:700;color:var(--tx2);margin-bottom:10px">연간 TOP 프로젝트</div>
@@ -6314,6 +6315,44 @@ function setGrmView(v){
   ['person','proj','stats'].forEach(k=>document.getElementById('grm-view-'+k)?.classList.toggle('active', v===k));
   renderGRM();
 }
+const ymOf=(y,m)=>`${y}-${String(m+1).padStart(2,'0')}`;
+// 그 달 웹보드 제작비용 수량 (COSTS 순서, 세트까지 묶음). 영상은 끝나는 달(마지막 아웃풋이 나오는 달)에만 셈 — 달을 걸쳐도 한 번만 (12-03 주인님 「영상이 월에 걸쳐있는건 마지막 아웃풋 나오는 시점으로 금액 계산」). 나머지 종류는 그 달에 걸치면 셈. 수량 칸은 그대로 걸친 달마다
+function wbCostQty(y,m){
+  const w=getWeekdays(y,m), mS=dn(w[0].ds), mE=dn(w[w.length-1].ds), ym=ymOf(y,m), q=[0,0,0,0,0], pair={};
+  tasks.forEach(t=>(ranges[t.id]||[]).forEach(r=>{
+    const ck=costKind(r,t.personId);
+    if(ck<0||!isWbProj(r.projectId)||!(rangeKind(r,t.personId)===1 ? r.end.slice(0,7)===ym : dn(r.end)>=mS&&dn(r.start)<=mE)) return;
+    const n=rangeQty(r), tk=ck===0||ck===2?taskOf(r):''; q[ck]+=n; if(tk) (pair[tk]=pair[tk]||[0,0])[ck/2]+=n;
+  }));
+  return pairSets(q,pair);
+}
+// 프로젝트 → {personId: 그 달 영업일 수}
+function projPersonDaysOf(y,m){
+  const w=getWeekdays(y,m), o={}; PROJECTS.forEach(p=>{o[p.id]={}});
+  tasks.forEach(t=>(ranges[t.id]||[]).forEach(r=>{ if(!r.projectId) return; const n=w.filter(({ds})=>dn(ds)>=dn(r.start)&&dn(ds)<=dn(r.end)).length; if(n){ const d=o[r.projectId]=o[r.projectId]||{}; d[t.personId]=(d[t.personId]||0)+n; } }));
+  return o;
+}
+// 그 달 웹보드 합계 = 맨 위 표 웹보드 소계 줄과 같은 셈: 입력공수(%) · 목표금액 · 제작비 총액
+function wbMonth(y,m){
+  const wd=getWorkingDays(y,m), ppd=projPersonDaysOf(y,m), pct=d=>wd>0?Math.round(d/wd*100):0, a=grmAdj?.[ymOf(y,m)]||{};
+  let adj=0, goal=0;
+  PROJECTS.filter(p=>isWbProj(p.id)).forEach(p=>Object.entries(ppd[p.id]||{}).forEach(([pid,d])=>{ adj+=pct(d); goal+=pct(d)/100*mmRate(pid); }));
+  getPeople().forEach(p=>Object.entries(a[p.id]||{}).forEach(([pj,v])=>{ if(v!=null&&isWbProj(pj)) adj+=v-pct(ppd[pj]?.[p.id]||0); }));
+  return {adj, goal:Math.round(goal), cost:costSum(wbCostQty(y,m))};
+}
+// 통계 › 연간 맨 위: 웹보드 달별 입력공수 · 목표금액 · 제작비 총액 · +금액 (관리자만 — 12-03 주인님 「4월부터 보정공수 / 목표금액 / 제작비 총액 / +금액 이렇게 표만들어줘」「표어딨어」)
+// ponytail: 4월부터로 고정 — 해가 바뀌어 1월부터 봐야 하면 START 를 0 으로
+function wbYearTable(){
+  if(!_isAdmin) return '';
+  const START=3, has=Object.keys(MM_RATE).length>0, sign=d=>(d>0?'+':d<0?'-':'')+manwon(Math.abs(d));
+  const diffTd=d=>!has?tTd('-'):`<td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;white-space:nowrap;color:${d>0?'#F04452':d<0?'#3182F6':'var(--tx)'}">${sign(d)}</td>`;
+  let tA=0, tG=0, tC=0, rows='';
+  for(let m=START;m<12;m++){ const {adj,goal,cost}=wbMonth(CY,m); tA+=adj; tG+=goal; tC+=cost; rows+=`<tr style="${T_ROW}">${tTd(m+1+'월',true)}${tTd(pctMM(adj))}${tTd(has?manwon(goal):'-')}${tTd(manwon(cost))}${diffTd(cost-goal)}</tr>`; }
+  return `<table style="${T_TABLE};margin-bottom:20px">
+      <thead><tr style="${T_HEAD}">${tTh('웹보드',true)}${['입력공수','목표금액','제작비 총액','+금액'].map(h=>tTh(h)).join('')}</tr></thead>
+      <tbody>${rows}<tr style="${T_SUM}">${tTd('합계',true)}${tTd(pctMM(tA))}${tTd(has?manwon(tG):'-')}${tTd(manwon(tC))}${tTd(has?sign(tC-tG):'-')}</tr></tbody>
+    </table>`;
+}
 function renderGRM(){
   const wds=getWeekdays(CY,CM);
   const totalWD=getWorkingDays(CY,CM); // 공휴일 제외 실제 근무일
@@ -6334,15 +6373,13 @@ function renderGRM(){
   // 소재 수량 = 이번 달에 걸친 일정 건수 (통계 뷰의 사람별 수량과 같은 기준)
   const projCnt={}, personCnt={}, projTbl={}; // projCnt[프로젝트] = [이미지, 영상, 플레이어블, 기타] · personCnt[사람] = [웹보드 4칸, 비웹보드 4칸] · projTbl[프로젝트] = 맨 위 표 5칸(TBL_KINDS)
   const mS=dn(wds[0].ds), mE=dn(wds[wds.length-1].ds);
-  const wbCostQ=[0,0,0,0,0], wbPair={}; // 웹보드 임의 비용용 수량 (COSTS 순서) · 업무별 [배너, 영상화] 수량
+  const wbCostQ=wbCostQty(CY,CM); // 웹보드 제작비용 수량 (COSTS 순서, 세트까지 묶음)
 
   tasks.forEach(task=>{
     const pid=task.personId;
     (ranges[task.id]||[]).forEach(r=>{
       const proj=r.projectId;
       const q=rangeQty(r), k=rangeKind(r,pid), ck=costKind(r,pid);
-      // 제작비: 영상은 끝나는 달(마지막 아웃풋이 나오는 달)에만 셈 — 달을 걸쳐도 한 번만 (12-03 주인님 「영상이 월에 걸쳐있는건 마지막 아웃풋 나오는 시점으로 금액 계산」). 나머지 종류는 그 달에 걸치면 셈. 수량 칸은 그대로 걸친 달마다
-      if(ck>=0&&isWbProj(proj)&&(k===1 ? r.end.slice(0,7)===grmYM() : dn(r.end)>=mS&&dn(r.start)<=mE)){ wbCostQ[ck]+=q; const t=ck===0||ck===2?taskOf(r):''; if(t) (wbPair[t]=wbPair[t]||[0,0])[ck/2]+=q; }
       if(dn(r.end)>=mS&&dn(r.start)<=mE){ (projCnt[proj]=projCnt[proj]||[0,0,0,0])[k]+=q; (projTbl[proj]=projTbl[proj]||[0,0,0,0,0])[tblCol(ck)]+=q; (personCnt[pid]=personCnt[pid]||[[0,0,0,0],[0,0,0,0]])[isWbProj(proj)?0:1][k]+=q; }
       // count overlap with this month's weekdays
       wds.forEach(({ds})=>{
@@ -6353,8 +6390,6 @@ function renderGRM(){
       });
     });
   });
-
-  pairSets(wbCostQ,wbPair);
 
   // project aggregate: sum across all people
   const projDays={}; // projId → total days across team
@@ -6367,21 +6402,7 @@ function renderGRM(){
   });
 
   // 프로젝트 → {personId: 일수} (프로젝트별 뷰와 월간 요약표가 공유)
-  const projPersonDays={};
-  PROJECTS.forEach(p=>{projPersonDays[p.id]={}});
-  tasks.forEach(task=>{
-    const pid=task.personId;
-    (ranges[task.id]||[]).forEach(r=>{
-      if(!r.projectId) return;
-      if(!projPersonDays[r.projectId]) projPersonDays[r.projectId]={};
-      wds.forEach(({ds})=>{
-        if(dn(ds)>=dn(r.start)&&dn(ds)<=dn(r.end)){
-          if(!projPersonDays[r.projectId][pid]) projPersonDays[r.projectId][pid]=0;
-          projPersonDays[r.projectId][pid]++;
-        }
-      });
-    });
-  });
+  const projPersonDays=projPersonDaysOf(CY,CM);
   const activeProjs = PROJECTS.filter(p=>Object.keys(projPersonDays[p.id]||{}).length>0);
   // 실제 일정은 없지만 보정공수만 입력된 프로젝트도 표에는 포함
   const adjOnlyProjs = PROJECTS.filter(p=>!activeProjs.some(a=>a.id===p.id) && getProjAdj(p.id)!=null);
