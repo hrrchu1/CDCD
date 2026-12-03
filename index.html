@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-23</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-24</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -1314,6 +1314,7 @@ td.cell.leave{border-right-color:transparent}
       <input type="hidden" id="cm-kind">
       <div id="cm-kind-btns" style="display:flex;gap:4px;flex-wrap:wrap">
         <button type="button" class="status-btn" data-kind="이미지" onclick="setCmKind(this.dataset.kind)">이미지</button>
+        <button type="button" class="status-btn" data-kind="이미지영상화" onclick="setCmKind(this.dataset.kind)">이미지영상화</button>
         <button type="button" class="status-btn" data-kind="영상" onclick="setCmKind(this.dataset.kind)">영상</button>
         <button type="button" class="status-btn" data-kind="인터렉티브" onclick="setCmKind(this.dataset.kind)">인터렉티브</button>
         <button type="button" class="status-btn" data-kind="기타" onclick="setCmKind(this.dataset.kind)">기타</button>
@@ -5684,7 +5685,7 @@ function openModal(taskId,start,end,editIdx){
   cmSetContent('cm-text', r?.text||'');
   cmSetContent('cm-link', r?.link||'');
   setCmStatus(r?.status||'wip');
-  setCmKind(kindName(r?.kind)||'', r ? KINDS[rangeKind(r, task?.personId)] : '');
+  setCmKind(kindName(r?.kind)||'', r ? (costKind(r, task?.personId)===2 ? HWA : KINDS[rangeKind(r, task?.personId)]) : '');
   document.getElementById('cm-kind-btns').style.pointerEvents = readOnly ? 'none' : '';
   // 마감일: 'tbd'/'asap'면 블락 모드, 날짜인데 종료일과 다르면 수동 지정 상태 (종료일 변경 시 안 따라감)
   _cmDueMode = (r?.due==='tbd'||r?.due==='asap') ? r.due : null;
@@ -6249,7 +6250,10 @@ function isVidPerson(pid){ const g=GROUPS.find(g=>g.members.some(m=>m.id===pid))
 // 「플레이어블」 → 「인터렉티브」 (12-03 주인님 「우리팀은 플레이어블은 실상 안해서 … 전부 수정해줘」). 막대에 이미 적힌 옛 값 「플레이어블」 은 kindName 이 인터렉티브로 읽음
 // ponytail: 옛 값은 읽을 때만 바꿈 — 데이터의 kind 를 다 고쳐 쓰면 kindName 은 지워도 됨
 const KINDS=['이미지','영상','인터렉티브','기타'], kindName=k=>k==='플레이어블'?'인터렉티브':k;
+// 일정 창 종류 = 이미지 / 이미지영상화 / 영상 / 인터렉티브 / 기타 (12-03 주인님). 「이미지영상화」 는 4분류 통계에선 영상으로 세고, 맨 위 표·제작비에선 이미지영상화 칸(costKind 2)
+const HWA='이미지영상화';
 function rangeKind(r,pid){
+  if(r.kind===HWA) return 1;
   const k=KINDS.indexOf(kindName(r.kind)); if(k>=0) return k;
   const t=r.rtitle||'';
   if(/인터렉티브|인터랙티브|플레이어블|playable/i.test(t)) return 2;
@@ -6298,7 +6302,7 @@ const taskOf=r=>(/tasks\/(\d{10,})/.exec(r.text||'')||[])[1]||'';   // 메모 �
 function pairSets(q,pair){ Object.values(pair).forEach(([b,v])=>{ const s=Math.min(b,v); q[0]-=s; q[2]-=s; q[4]+=s; }); return q; }
 // 비용 칸 번호(COSTS 순서, 기타 = -1). 배너 영상화 = 종류가 영상이면서 제목에 「영상화」「모션화」 또는 「m」(모션화 줄임)
 // ponytail: 영상화는 제목 낱말로만 가름 — 자주 틀리면 일정 창에서 고르는 종류로 올리기
-function costKind(r,pid){ const k=rangeKind(r,pid); return k===3?-1 : k===2?3 : k===0?0 : /영상화|모션화|^\s*m\s*$/i.test(r.rtitle||'')?2:1; }
+function costKind(r,pid){ const k=rangeKind(r,pid); return k===3?-1 : k===2?3 : k===0?0 : r.kind===HWA||/영상화|모션화|^\s*m\s*$/i.test(r.rtitle||'')?2:1; }
 const costSum=q=>q.reduce((s,n,i)=>s+n*COSTS[i][1],0);
 // 맨 위 표 수량 칸 (12-03 주인님 「프로젝트 / 이미지/ 이미지 영상화/ 플레이어블 / 영상 / 기타 / 실공수 / 보정공수 / 제작비 총액 (임의 비용)」). tblCol = 비용 칸 번호 → 이 표의 칸
 // 머리글 이름 = 「이미지set」「이미지영상화set」「영상set」 (12-03 주인님 「이미지> 이미지set 이미지영상화 > 이미지영상화set 영상> 영상set 로 바꿔줘」 — 맨 위 표만, 일정 창 종류·통계는 그대로)
@@ -6309,6 +6313,7 @@ const kindUnit=k=>k===3?'건':'종', kindSum=c=>c.reduce((a,b)=>a+b,0);
 const kindText=c=>(c||[]).map((n,k)=>n?`${KINDS[k]} ${n}${kindUnit(k)}`:'').filter(Boolean).join(' · '); // "이미지 3종 · 영상 2종" (0 은 뺌)
 console.assert(rangeQty({rtitle:'2'})===2 && rangeQty({rtitle:'v+B3종'})===3 && rangeQty({rtitle:' V '})===0 && rangeQty({rtitle:'vip'})===1 && rangeQty({rtitle:'3초 드립니다'})===1 && rangeQty({rtitle:'영상화5'})===5 && rangeQty({rtitle:'슬롯2'})===1
   && pctMM(455)==='4.55' && pctMM(90)==='0.90' && parseMM('a:7, b:9,c:x,d').a===7 && parseMM(' a:1, b:9').b===9 && Object.keys(parseMM('c:x,d')).length===0 && mmRate('없는id')===0 && costSum([1,1,1,1,1])===1120 && pairSets([6,0,3,0,0],{a:[6,3],b:[0,0]}).join()==='3,0,0,0,3' && taskOf({text:'<a href="https://x/tasks/1234567890123">'})==='1234567890123' && costKind({kind:'영상',rtitle:'영상화5'})===2 && costKind({kind:'영상',rtitle:'무협편'})===1 && costKind({kind:'이미지',rtitle:'배너화'})===0 && costKind({kind:'기타'})===-1 && tblCol(0)===0 && tblCol(2)===1 && tblCol(3)===2 && tblCol(1)===3 && tblCol(-1)===4 && manwon(20550)==='2억 550만원' && manwon(20000)==='2억원'
+  && rangeKind({kind:'이미지영상화'})===1 && costKind({kind:'이미지영상화',rtitle:'섯다 5'})===2 && costKind({kind:'영상',rtitle:'섯다 5'})===1
   && rangeKind({rtitle:'playable'})===2 && rangeKind({kind:'플레이어블'})===2 && rangeKind({kind:'인터렉티브'})===2 && rangeKind({rtitle:'인터렉티브 시안'})===2 && rangeKind({rtitle:'명장면 배너 영상화'})===1 && rangeKind({kind:'기타',rtitle:'영상'})===3, '소재 수량·종류 규칙');
 let _grmView = 'person'; // 'person' | 'proj' | 'stats'
 let _grmStats = 'month'; // 통계 뷰: 'month' | 'year'
