@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-15</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-16</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -3743,23 +3743,14 @@ function renderStatsMonth(schedCount, workDays, leaveDays, leaveCount, rows, M2b
         </div>`).join('')}
       </div>
     </div>`:''}
-    <table style="width:auto;min-width:0;max-width:100%;border-collapse:collapse">
-      <thead><tr style="border-bottom:2px solid var(--bd)">
-        <th style="text-align:center;padding:8px 6px;font-size:13px;color:var(--tx3);width:40px">순위</th>
-        <th style="text-align:left;padding:8px 14px 8px 10px;font-size:13px;color:var(--tx3);white-space:nowrap">팀원</th>
-        ${KINDS.map(k=>`<th style="text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);white-space:nowrap">${k}</th>`).join('')}
-      </tr></thead>
+    <table style="${T_TABLE}">
+      <thead><tr style="${T_HEAD}">${tTh('순위',true)}${tTh('팀원')}${KINDS.map(k=>tTh(k)).join('')}</tr></thead>
       <tbody>
-        ${[...rows].sort((a,b)=>kindSum(b.cnt)-kindSum(a.cnt)).map(({p,cnt},i)=>{
-          const medal = kindSum(cnt)>0 ? (i===0?'1':i===1?'2':i===2?'3':`${i+1}`) : '-';
-          return `<tr style="border-bottom:1px solid var(--bd)">
-            <td style="padding:9px 6px;text-align:center;font-size:15px">${medal}</td>
-            <td style="padding:9px 14px 9px 10px;font-size:15px;font-weight:600;color:var(--tx);white-space:nowrap"><span style="display:inline-flex;align-items:center;gap:6px">${avChip(p.id,p.name)}${p.name}</span></td>
-            ${cnt.map((n,k)=>`<td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;color:${n?'var(--acc)':'var(--tx3)'}">${n?n+kindUnit(k):'-'}</td>`).join('')}
-          </tr>`;}).join('')}
+        ${[...rows].sort((a,b)=>kindSum(b.cnt)-kindSum(a.cnt)).map(({p,cnt},i)=>`<tr style="${T_ROW}">${tTd(kindSum(cnt)>0?i+1:'-',true)}${tTd(personCell(p))}${cnt.map((n,k)=>tTd(n?n+kindUnit(k):'-')).join('')}</tr>`).join('')}
       </tbody>
     </table>`;
 }
+const personCell=p=>`<span style="display:inline-flex;align-items:center;gap:6px">${avChip(p.id,p.name)}${p.name}</span>`;
 
 function renderStatsYear(people, M2b){
   const months = Array.from({length:12},(_,i)=>({y:CY,m:i}));
@@ -3808,43 +3799,19 @@ function renderStatsYear(people, M2b){
         </div>`).join('')}
       </div>
     </div>`:''}
-    <div style="overflow-x:auto;margin-bottom:20px"><table style="width:auto;min-width:0;max-width:100%;border-collapse:collapse">
-    <thead><tr style="border-bottom:2px solid var(--bd)">
-      <th style="text-align:left;padding:8px 14px 8px 10px;font-size:13px;color:var(--tx3);white-space:nowrap">종류</th>
-      ${M2b.map(m=>`<th style="text-align:center;padding:6px 8px;font-size:13px;color:var(--tx3);white-space:nowrap">${m}</th>`).join('')}
-      <th style="text-align:center;padding:6px 8px;font-size:13px;color:var(--tx3);white-space:nowrap">합계</th>
-    </tr></thead>
+    <div style="overflow-x:auto;margin-bottom:20px"><table style="${T_TABLE}">
+    <thead><tr style="${T_HEAD}">${tTh('종류',true)}${M2b.map(m=>tTh(m)).join('')}${tTh('합계')}</tr></thead>
     <tbody>
-      ${KINDS.map((t,k)=>`<tr style="border-bottom:1px solid var(--bd)">
-        <td style="padding:8px 14px 8px 10px;font-size:14px;font-weight:600;color:var(--tx);white-space:nowrap">${t}</td>
-        ${byMonth.map(c=>`<td style="text-align:center;padding:6px 8px;font-size:13px;font-family:'Pretendard',sans-serif;color:${c[k]?'var(--acc)':'var(--tx3)'}">${c[k]||'-'}</td>`).join('')}
-        <td style="text-align:center;padding:6px 8px;font-size:13px;font-family:'Pretendard',sans-serif;font-weight:700;color:${yearSchedCount[k]?'var(--tx)':'var(--tx3)'};white-space:nowrap">${yearSchedCount[k]?yearSchedCount[k]+kindUnit(k):'-'}</td>
-      </tr>`).join('')}
+      ${KINDS.map((t,k)=>`<tr style="${T_ROW}">${tTd(t,true)}${byMonth.map(c=>tTd(c[k]||'-')).join('')}${tTd(yearSchedCount[k]?yearSchedCount[k]+kindUnit(k):'-',false,true)}</tr>`).join('')}
     </tbody>
   </table></div>
-    <div style="overflow-x:auto"><table style="width:auto;min-width:0;max-width:100%;border-collapse:collapse">
-    <thead><tr style="border-bottom:2px solid var(--bd)">
-      <th style="text-align:center;padding:8px 6px;font-size:13px;color:var(--tx3);width:40px">순위</th>
-      <th style="text-align:left;padding:8px 14px 8px 10px;font-size:13px;color:var(--tx3);white-space:nowrap">팀원</th>
-      ${M2b.map(m=>`<th style="text-align:center;padding:6px 8px;font-size:13px;color:var(--tx3);white-space:nowrap">${m}</th>`).join('')}
-      <th style="text-align:center;padding:6px 8px;font-size:13px;color:var(--tx3);white-space:nowrap">합계</th>
-    </tr></thead>
+    <div style="overflow-x:auto"><table style="${T_TABLE}">
+    <thead><tr style="${T_HEAD}">${tTh('순위',true)}${tTh('팀원')}${M2b.map(m=>tTh(m)).join('')}${tTh('합계')}</tr></thead>
     <tbody>
-      ${(()=>{
-        const peopleWithTotal = people.map(p=>{
+      ${people.map(p=>{
           const pm = months.map(({y,m})=>kindSum(monthKindQty(y,m,p.id))); // 달마다 네 종류 합
           return {p, pm, total:kindSum(pm)};
-        }).sort((a,b)=>b.total-a.total);
-        return peopleWithTotal.map(({p,pm,total},i)=>{
-          const medal = total>0 ? (i===0?'1':i===1?'2':i===2?'3':`${i+1}`) : '-';
-          return `<tr style="border-bottom:1px solid var(--bd)">
-            <td style="padding:8px 6px;text-align:center;font-size:15px;width:40px">${medal}</td>
-            <td style="padding:8px 14px 8px 10px;font-size:14px;font-weight:600;color:var(--tx);white-space:nowrap"><span style="display:inline-flex;align-items:center;gap:6px">${avChip(p.id,p.name)}${p.name}</span></td>
-            ${pm.map(sc=>`<td style="text-align:center;padding:6px 8px;font-size:13px;font-family:'Pretendard',sans-serif;color:${sc>0?'var(--acc)':'var(--tx3)'}">${sc||'-'}</td>`).join('')}
-            <td style="text-align:center;padding:6px 8px;font-size:13px;font-family:'Pretendard',sans-serif;font-weight:700;color:${total>0?'var(--tx)':'var(--tx3)'};white-space:nowrap">${total||'-'}</td>
-          </tr>`;
-        }).join('');
-      })()}
+        }).sort((a,b)=>b.total-a.total).map(({p,pm,total},i)=>`<tr style="${T_ROW}">${tTd(total>0?i+1:'-',true)}${tTd(personCell(p))}${pm.map(sc=>tTd(sc||'-')).join('')}${tTd(total||'-',false,true)}</tr>`).join('')}
     </tbody>
   </table></div>`;
 }
@@ -6298,16 +6265,16 @@ function monthKindQty(y,m,pid,pf){ const w=getWeekdays(y,m); return w.length ? k
 const WEBBOARD=['hangame','로얄홀덤','모바일포커','PC포커','섯다','신맞고','클래식','로우바둑이'];
 const isWbProj=id=>WEBBOARD.includes(PROJECTS.find(p=>p.id===id)?.name), isWebboard=r=>isWbProj(r.projectId);
 // 제작물 총합 표: 웹보드 / 비웹보드 / 합계 × 종류. q(pf) = 그 조건의 종류별 수량 4칸
+// 통계 표 한 벌 모양 = GRM 요약표와 같은 결(15px 굵게 · 왼쪽 맞춤 · 합계는 라임) — 표마다 글자 크기·맞춤·굵기가 달랐음 (12-03 주인님 「통계에서 표 모양들 디자인 통일시켜줘」)
+const T_TABLE='width:auto;min-width:0;max-width:100%;border-collapse:collapse', T_HEAD='border-bottom:2px solid var(--bd)', T_ROW='border-bottom:1px solid var(--bd)', T_SUM='border-top:2px solid var(--bd);background:var(--key);--tx:#171717;--tx3:#17171799';
+const tTh=(h,first)=>`<th style="text-align:left;padding:8px ${first?'14px 8px 10px':'10px'};font-size:13px;color:var(--tx3);font-weight:600;white-space:nowrap">${h}</th>`;
+// sum = 합계 칸(세로 합계 열)도 라임
+const tTd=(v,first,sum)=>`<td style="padding:9px ${first?'14px 9px 10px':'10px'};text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;white-space:nowrap;${sum?`background:var(--key);color:#171717${v==='-'?'99':''}`:`color:${v==='-'?'var(--tx3)':'var(--tx)'}`}">${v}</td>`;
 function qtyTotals(q){
-  const td=(n,k,b)=>`<td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:${b?700:500};color:${n?'var(--tx)':'var(--tx3)'}">${n?n+kindUnit(k):'-'}</td>`;
-  return `<table style="width:auto;min-width:0;max-width:100%;border-collapse:collapse;margin-bottom:20px">
-      <thead><tr style="border-bottom:2px solid var(--bd)">
-        <th style="text-align:left;padding:8px 14px 8px 10px;font-size:13px;color:var(--tx3);white-space:nowrap">제작물</th>
-        ${KINDS.map(k=>`<th style="text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);white-space:nowrap">${k}</th>`).join('')}
-      </tr></thead>
-      <tbody>${[['웹보드',q(isWebboard)],['비웹보드',q(r=>!isWebboard(r))],['합계',q()]].map(([t,c],i)=>`<tr style="${i===2?'border-top:2px solid var(--bd);background:var(--sf2)':'border-bottom:1px solid var(--bd)'}">
-        <td style="padding:9px 14px 9px 10px;font-size:15px;font-weight:700;color:var(--tx${i===2?'2':''});white-space:nowrap">${t}</td>${c.map((n,k)=>td(n,k,i===2)).join('')}
-      </tr>`).join('')}</tbody>
+  const row=(t,c,sum)=>`<tr style="${sum?T_SUM:T_ROW}">${tTd(t,true)}${c.map((n,k)=>tTd(n?n+kindUnit(k):'-')).join('')}</tr>`;
+  return `<table style="${T_TABLE};margin-bottom:20px">
+      <thead><tr style="${T_HEAD}">${tTh('제작물',true)}${KINDS.map(k=>tTh(k)).join('')}</tr></thead>
+      <tbody>${row('웹보드',q(isWebboard))}${row('비웹보드',q(r=>!isWebboard(r)))}${row('합계',q(),true)}</tbody>
     </table>`;
 }
 // 임의 비용 단가(만원, 1set) — 12-03 주인님 마지막 표: 영상 510 · 배너 영상화 130 · 배너 130 · 배너+영상화 세트 200 · 인터렉티브(= 플레이어블) 150. 기타는 값 없음 → 안 셈
