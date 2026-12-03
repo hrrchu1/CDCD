@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-7</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-8</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6311,7 +6311,8 @@ function qtyTotals(q){
     </table>`;
 }
 // 임의 비용 단가(만원, 1set) — 12-03 주인님 마지막 표: 영상 510 · 배너 영상화 130 · 배너 130 · 배너+영상화 세트 200 · 인터렉티브(= 플레이어블) 150. 기타는 값 없음 → 안 셈
-const COSTS=[['배너',130],['영상',510],['배너 영상화',130],['플레이어블',150],['배너+영상화 세트',200]];
+const COSTS=[['배너',130],['영상',510],['배너 영상화',130],['인터렉티브',150],['배너+영상화 세트',200]];
+const COST_ORDER=[1,2,0,3,4];   // 내역 표에 보여 주는 순서 = 주인님 단가표 순서 (영상 · 배너 영상화 · 배너 · 인터렉티브 · 세트)
 const taskOf=r=>(/tasks\/(\d{10,})/.exec(r.text||'')||[])[1]||'';   // 메모 속 두레이 업무 주소의 id (없으면 '')
 // 세트 묶기: pair[업무 id]=[배너 수량, 영상화 수량] → 둘 중 적은 쪽만큼 낱개 둘을 빼고 세트로 (q = COSTS 순서 수량, 그 자리에서 고침)
 // ponytail: 같은 두레이 업무 + 같은 달에 둘 다 있을 때만 묶음 — 달이 갈리면(11월 배너 · 12월 영상화) 낱개로 셈. 달을 넘겨 묶으려면 전체 막대에서 pair 를 만들 것
@@ -6320,11 +6321,12 @@ function pairSets(q,pair){ Object.values(pair).forEach(([b,v])=>{ const s=Math.m
 // ponytail: 영상화는 제목 낱말로만 가름 — 자주 틀리면 일정 창에서 고르는 종류로 올리기
 function costKind(r,pid){ const k=rangeKind(r,pid); return k===3?-1 : k===2?3 : k===0?0 : /영상화|모션화|^\s*m\s*$/i.test(r.rtitle||'')?2:1; }
 const costSum=q=>q.reduce((s,n,i)=>s+n*COSTS[i][1],0);
+const pctMM=p=>(p/100).toFixed(2)+'MM';   // 실공수 표시: % → MM (100% = 1MM) — 12-03 주인님 「실공수 표시 1mm 단위로 적어줄래 헷갈려」. 계산은 그대로 %, 보여 줄 때만 바꿈
 const manwon=n=>n?((n>=10000?Math.floor(n/10000)+'억 ':'')+(n%10000?(n%10000).toLocaleString()+'만':'')).trim()+'원':'-';
 const kindUnit=k=>k===3?'건':'종', kindSum=c=>c.reduce((a,b)=>a+b,0);
 const kindText=c=>(c||[]).map((n,k)=>n?`${KINDS[k]} ${n}${kindUnit(k)}`:'').filter(Boolean).join(' · '); // "이미지 3종 · 영상 2종" (0 은 뺌)
 console.assert(rangeQty({rtitle:'2'})===2 && rangeQty({rtitle:'v+B3종'})===3 && rangeQty({rtitle:'3초 드립니다'})===1 && rangeQty({rtitle:'영상화5'})===5 && rangeQty({rtitle:'슬롯2'})===1
-  && costSum([1,1,1,1,1])===1120 && pairSets([6,0,3,0,0],{a:[6,3],b:[0,0]}).join()==='3,0,0,0,3' && taskOf({text:'<a href="https://x/tasks/1234567890123">'})==='1234567890123' && costKind({kind:'영상',rtitle:'영상화5'})===2 && costKind({kind:'영상',rtitle:'무협편'})===1 && costKind({kind:'이미지',rtitle:'배너화'})===0 && costKind({kind:'기타'})===-1 && manwon(20550)==='2억 550만원' && manwon(20000)==='2억원'
+  && pctMM(455)==='4.55MM' && pctMM(90)==='0.90MM' && costSum([1,1,1,1,1])===1120 && pairSets([6,0,3,0,0],{a:[6,3],b:[0,0]}).join()==='3,0,0,0,3' && taskOf({text:'<a href="https://x/tasks/1234567890123">'})==='1234567890123' && costKind({kind:'영상',rtitle:'영상화5'})===2 && costKind({kind:'영상',rtitle:'무협편'})===1 && costKind({kind:'이미지',rtitle:'배너화'})===0 && costKind({kind:'기타'})===-1 && manwon(20550)==='2억 550만원' && manwon(20000)==='2억원'
   && rangeKind({rtitle:'playable'})===2 && rangeKind({rtitle:'명장면 배너 영상화'})===1 && rangeKind({kind:'기타',rtitle:'영상'})===3, '소재 수량·종류 규칙');
 let _grmView = 'person'; // 'person' | 'proj' | 'stats'
 let _grmStats = 'month'; // 통계 뷰: 'month' | 'year'
@@ -6417,7 +6419,7 @@ function renderGRM(){
   const costTd=c=>!_isAdmin?'':`<td ${c==null?'':`title="${COSTS.map(([n,p],i)=>c[i]?`${n} ${c[i]} × ${p}만`:'').filter(Boolean).join(' + ')}"`} style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx);white-space:nowrap">${c==null?'':manwon(costSum(c))}</td>`;
   const sumTr=(label,real,adj,has,cnt,top,cost)=>`<tr style="${top?'border-top:2px solid var(--bd);background:var(--key);--tx:#171717;--tx2:#171717;--tx3:#17171799':'border-bottom:1px solid var(--bd);background:var(--sf2)'}">
           <td style="padding:9px 14px 9px 10px;font-size:15px;font-weight:700;color:var(--tx2);white-space:nowrap">${label}</td>
-          <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx)">${real}%</td>${costTd(cost||null)}
+          <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx);white-space:nowrap">${pctMM(real)}</td>${costTd(cost||null)}
           <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:${has?'var(--tx)':'var(--tx3)'}">${has?adj+'%':'-'}</td>
           ${qtds(cnt)}
         </tr>`;
@@ -6436,7 +6438,7 @@ function renderGRM(){
           <span style="font-size:15px;font-weight:600;color:var(--tx);white-space:nowrap">${p.name}</span>
         </div>
       </td>
-      <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx)">${rp}%</td>${costTd(null)}
+      <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx);white-space:nowrap">${pctMM(rp)}</td>${costTd(null)}
       <td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:${ap!=null?'var(--tx)':'var(--tx3)'}">${ap!=null?ap+'%':'-'}</td>
       ${qtds(cnt)}
     </tr>`;
@@ -6445,6 +6447,17 @@ function renderGRM(){
    sumReal+=gReal; gCnt.forEach((n,k)=>sumCnt[k]+=n);
    if(gHas){ sumAdj+=gAdj; hasAdj=true; }
   });
+  // 웹보드 임의 비용 내역: 항목별 수량 · 단가 · 금액 (관리자만 — 12-03 주인님 「스케줄표에도 … 요 항목 다 추가해줘」). 세트 줄은 그 달에 있을 때만
+  const cTd=(v,b,first)=>`<td style="padding:9px ${first?'14px 9px 10px':'10px'};text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:${b?700:500};color:${v==='-'?'var(--tx3)':'var(--tx)'};white-space:nowrap">${v}</td>`;
+  const costHtml = !_isAdmin ? '' : `<div style="margin-bottom:16px;overflow-x:auto">
+    <div style="font-size:14px;font-weight:700;color:var(--tx2);margin-bottom:6px">웹보드 임의 비용</div>
+    <table style="width:auto;min-width:0;max-width:100%;border-collapse:collapse">
+      <thead><tr style="border-bottom:2px solid var(--bd)">${['항목','수량','1set 단가','금액'].map((h,i)=>`<th style="text-align:left;padding:8px ${i?'10px':'14px 8px 10px'};font-size:13px;color:var(--tx3);font-weight:600;white-space:nowrap">${h}</th>`).join('')}</tr></thead>
+      <tbody>${COST_ORDER.filter(i=>i<4||wbCostQ[i]).map(i=>`<tr style="border-bottom:1px solid var(--bd)">${cTd(COSTS[i][0],true,true)}${cTd(wbCostQ[i]||'-',true)}${cTd(COSTS[i][1]+'만원')}${cTd(manwon(wbCostQ[i]*COSTS[i][1]),true)}</tr>`).join('')}
+        <tr style="border-top:2px solid var(--bd);background:var(--sf2)">${cTd('합계',true,true)}${cTd('')}${cTd('')}${cTd(manwon(costSum(wbCostQ)),true)}</tr>
+      </tbody>
+    </table>
+  </div>`;
   const tableHtml = tableProjs.length ? `<div style="margin-bottom:16px;overflow-x:auto">
     <div style="font-size:14px;font-weight:700;color:var(--tx2);margin-bottom:6px">${CY}년 ${M[CM]} 프로젝트별 공수</div>
     <table style="width:auto;min-width:0;max-width:100%;border-collapse:collapse">
@@ -6459,7 +6472,7 @@ function renderGRM(){
         ${sumTr('합계',sumReal,sumAdj,hasAdj,sumCnt,true)}
       </tbody>
     </table>
-  </div>` : '';
+  </div>${costHtml}` : '';
 
   // render
   const grid=document.getElementById('grm-grid');
@@ -6521,7 +6534,7 @@ function renderGRM(){
           </div>
           <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
             <div style="font-size:13px;font-family:'Pretendard',sans-serif;color:var(--tx2);font-weight:600">${totalProjDays}인·일</div>
-            <div style="font-size:13px;font-family:'Pretendard',sans-serif;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">실공수 ${pctSum}%</div>
+            <div style="font-size:13px;font-family:'Pretendard',sans-serif;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">실공수 ${pctMM(pctSum)}</div>
             ${adjBadge}
             ${kindText(projCnt[proj.id])?`<div style="font-size:13px;font-family:'Pretendard',sans-serif;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">${kindText(projCnt[proj.id])}</div>`:''}
           </div>
@@ -6597,7 +6610,7 @@ function renderGRM(){
     const grpBadges=[['웹보드',true],['비웹보드',false]].map(([label,wb])=>{
       const d=projEntries.filter(([projId])=>isWbProj(projId)===wb).reduce((s,[,x])=>s+x,0);
       const txt=kindText(personCnt[person.id]?.[wb?0:1]);
-      return (d||txt) ? `<div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2);white-space:nowrap"><b>${label}</b> ${totalWD>0?Math.round(d/totalWD*100):0}%${txt?' · '+txt:''}</div>` : '';
+      return (d||txt) ? `<div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2);white-space:nowrap"><b>${label}</b> ${pctMM(totalWD>0?Math.round(d/totalWD*100):0)}${txt?' · '+txt:''}</div>` : '';
     }).join('');
 
     const emptyMsg=tagEntries.length===0
@@ -6624,7 +6637,7 @@ function renderGRM(){
           <div style="font-size:13px;color:var(--tx3);font-weight:500">${person.role}</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap">
-          <div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:700;color:var(--tx)">실공수 ${usedPct}%</div>
+          <div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:700;color:var(--tx)">실공수 ${pctMM(usedPct)}</div>
           ${adjBadge}
           ${grpBadges}
         </div>
