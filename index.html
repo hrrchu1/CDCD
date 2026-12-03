@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-25</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-26</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6357,7 +6357,7 @@ function wbYearTable(){
   let tA=0, tG=0, tC=0, rows='';
   for(let m=START;m<12;m++){ const {adj,goal,cost}=wbMonth(CY,m); tA+=adj; tG+=goal; tC+=cost; rows+=`<tr style="${T_ROW}">${tTd(m+1+'월',true)}${tTd(pctMM(adj))}${tTd(has?manwon(goal):'-')}${tTd(manwon(cost))}${diffTd(cost-goal)}</tr>`; }
   return `<table style="${T_TABLE};margin-bottom:20px">
-      <thead><tr style="${T_HEAD}">${tTh('웹보드',true)}${['입력공수','목표금액','제작비 총액','+금액'].map(h=>tTh(h)).join('')}</tr></thead>
+      <thead><tr style="${T_HEAD}">${tTh('웹보드',true)}${['입력공수','환산제작비','실제작비','+금액'].map(h=>tTh(h)).join('')}</tr></thead>
       <tbody>${rows}<tr style="${T_SUM}">${tTd('합계',true)}${tTd(pctMM(tA))}${tTd(has?manwon(tG):'-')}${tTd(manwon(tC))}${tTd(has?sign(tC-tG):'-')}</tr></tbody>
     </table>`;
 }
@@ -6436,7 +6436,7 @@ function renderGRM(){
     // 12-03 다시: 금액은 기본 글씨색, 옆 괄호에 목표금액보다 얼마 더(덜) 벌었는지 — 더 벌면 빨강 · 못 벌면 파랑 (주인님 「1억 3020만원 옆에 괄호치고 얼마 더 벌었는지도 … 1억 3020만원은 흰색 (더벌면 빨간색, 못벌면 파란색)」)
     const d=Object.keys(MM_RATE).length?Math.round(costSum(c)-goal):0;
     return `<td title="${COSTS.map(([n,p],i)=>c[i]?`${n} ${c[i]} × ${p}만`:'').filter(Boolean).join(' + ')}" style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx);white-space:nowrap">${manwon(costSum(c))}${d?` <span style="color:${d>0?'#F04452':'#3182F6'}">(${d>0?'+':'-'}${manwon(Math.abs(d))})</span>`:''}</td>`; };
-  // 목표금액 = 실공수를 토대로 벌어야 하는 돈 = 사람별 실공수 × 그 사람 월 단가 (12-03 주인님 「제작비 총액 앞에 … 이걸 목표금액이라고하자」). 관리자만 · 단가(cd_mm)가 없는 브라우저에선 「-」
+  // 목표금액(화면 이름 「환산제작비」 — 12-03 주인님 「목표 금액이 아니라 공수를 제작비로 환산하면 나오는 금액」, 제작비 총액은 「실제작비」) = 실공수를 토대로 벌어야 하는 돈 = 사람별 실공수 × 그 사람 월 단가 (12-03 주인님 「제작비 총액 앞에 … 이걸 목표금액이라고하자」). 관리자만 · 단가(cd_mm)가 없는 브라우저에선 「-」
   const goalOf=pj=>Object.entries(projPersonDays[pj.id]||{}).reduce((a,[pid,d])=>a+(totalWD>0?Math.round(d/totalWD*100):0)/100*mmRate(pid),0);
   // 금액(목표금액·제작비 총액)은 웹보드에만 — 비웹보드 줄·비웹보드 소계·합계 줄은 빈칸 (12-03 주인님 「비웹보드는 금액계산 하지마 합계금액도 금액 계산하지마」). g = null 이면 빈칸
   const goalTd=g=>!_isAdmin?'':numTd(g==null?'':manwon(Math.round(g)));
@@ -6473,7 +6473,7 @@ function renderGRM(){
       <thead><tr style="border-bottom:2px solid var(--bd)">
         <th style="text-align:left;padding:8px 14px 8px 10px;font-size:13px;color:var(--tx3);font-weight:600;white-space:nowrap">프로젝트</th>
         ${[...TBL_KINDS,'실공수','입력공수'].map(k=>`<th style="text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);font-weight:600;width:78px;white-space:nowrap">${k}</th>`).join('')}
-        ${_isAdmin?['목표금액','제작비 총액'].map(k=>`<th style="text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);font-weight:600;white-space:nowrap">${k}</th>`).join(''):''}
+        ${_isAdmin?['환산제작비','실제작비'].map(k=>`<th style="text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);font-weight:600;white-space:nowrap">${k}</th>`).join(''):''}
       </tr></thead>
       <tbody>${tblRows}
         ${sumTr('합계',sumReal,sumAdj,null,sumCnt,true)}
