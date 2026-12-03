@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-18</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-19</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6394,6 +6394,7 @@ function renderGRM(){
   let tblRows='', sumReal=0, sumAdj=0;
   const sumCnt=[0,0,0,0,0];
   const qtds=c=>c.map((n,k)=>`<td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:${n?'var(--tx)':'var(--tx3)'}">${n?n+(k===4?'건':'종'):'-'}</td>`).join('');
+  // 화면 이름은 「입력공수」 (12-03 주인님 「보정공수를 입력공수라고 명칭 바꿔주라」 — 표 머리글·카드 이름표·배지·안내 글. 코드 이름 adj·grmAdj 와 아래 주석의 「보정」 은 그대로)
   // 보정공수 = 사람별로 보정을 적었으면 그 값, 안 적었으면 그 사람 실공수 그대로 → 아무것도 안 적은 달은 실공수와 같음 (12-03 주인님 「실공수는 보정공수랑 같아야해!」). 표시도 실공수처럼 소수점
   const adjPct=pj=>getPeople().reduce((s,p)=>{ const v=getAdj(p.id,pj.id), d=projPersonDays[pj.id]?.[p.id]||0; return v==null?s:s+v-(totalWD>0?Math.round(d/totalWD*100):0); },realPct(pj));
   // 웹보드 → 비웹보드 순으로 묶고, 묶음마다 소계 줄 (12-02 주인님 「작업자별 프로젝트 별로도 웹보드 비웹보드 나눠서」)
@@ -6441,7 +6442,7 @@ function renderGRM(){
     <table style="width:auto;min-width:0;max-width:100%;border-collapse:collapse">
       <thead><tr style="border-bottom:2px solid var(--bd)">
         <th style="text-align:left;padding:8px 14px 8px 10px;font-size:13px;color:var(--tx3);font-weight:600;white-space:nowrap">프로젝트</th>
-        ${[...TBL_KINDS,'실공수','보정공수'].map(k=>`<th style="text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);font-weight:600;width:78px;white-space:nowrap">${k}</th>`).join('')}
+        ${[...TBL_KINDS,'실공수','입력공수'].map(k=>`<th style="text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);font-weight:600;width:78px;white-space:nowrap">${k}</th>`).join('')}
         ${_isAdmin?['목표금액','제작비 총액'].map(k=>`<th style="text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);font-weight:600;white-space:nowrap">${k}</th>`).join(''):''}
       </tr></thead>
       <tbody>${tblRows}
@@ -6473,7 +6474,7 @@ function renderGRM(){
         const pct=totalWD>0?Math.round(d/totalWD*100):0;
         const adjVal=getAdj(personId,proj.id);
         const adjHtml=`<span style="display:inline-flex;align-items:center;gap:4px;margin-left:8px">
-          <span style="font-size:13px;color:var(--tx3)">보정</span>
+          <span style="font-size:13px;color:var(--tx3)">입력</span>
           <input type="number" class="no-spin" min="0" max="200" placeholder="-"
             value="${adjVal??''}"
             onblur="setAdj('${personId}','${proj.id}',this.value);renderGRM()" ${_isAdmin?'':'disabled'}
@@ -6500,7 +6501,7 @@ function renderGRM(){
       const pctSum = memberEntries.reduce((s,[,d])=>s+(totalWD>0?Math.round(d/totalWD*100):0),0);
       const adjSum = getProjAdj(proj.id);
       const adjBadge = adjSum!=null
-        ? `<div style="font-size:13px;font-family:'Pretendard',sans-serif;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">보정 ${adjSum}%</div>`
+        ? `<div style="font-size:13px;font-family:'Pretendard',sans-serif;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">입력 ${adjSum}%</div>`
         : '';
       html+=`<div class="grm-card" style="margin-bottom:12px">
         <div style="margin-bottom:8px">
@@ -6552,7 +6553,7 @@ function renderGRM(){
       const adjVal=getAdj(person.id,projId);
       const isManual = manualProjIds.includes(projId);
       const adjHtml=`<span style="display:inline-flex;align-items:center;gap:4px;margin-left:8px">
-        <span style="font-size:13px;color:var(--tx3)">보정</span>
+        <span style="font-size:13px;color:var(--tx3)">입력</span>
         <input type="number" class="no-spin" min="0" max="200" placeholder="-"
           value="${adjVal??''}"
           onblur="setAdj('${person.id}','${projId}',this.value);renderGRM()" ${_isAdmin?'':'disabled'}
@@ -6579,7 +6580,7 @@ function renderGRM(){
     }, 0);
     const hasAdj = tagEntries.some(([projId])=>getAdj(person.id,projId)!=null);
     const adjBadge = hasAdj
-      ? `<div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">보정 ${adjTotal}%</div>`
+      ? `<div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">입력 ${adjTotal}%</div>`
       : '';
 
     // 웹보드 / 비웹보드 배지: 그 묶음의 실공수% + 종류별 수량 (둘 다 0 이면 안 그림)
@@ -6638,7 +6639,7 @@ function getAdj(personId, projId){
   return grmAdj?.[ym]?.[personId]?.[projId] ?? null;
 }
 function setAdj(personId, projId, val){
-  if(!_isAdmin){ showToast('관리자만 보정 공수를 입력할 수 있어요','error'); return; }
+  if(!_isAdmin){ showToast('관리자만 입력공수를 적을 수 있어요','error'); return; }
   const ym=grmYM();
   if(!grmAdj[ym]) grmAdj[ym]={};
   if(!grmAdj[ym][personId]) grmAdj[ym][personId]={};
