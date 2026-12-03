@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-12</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-13</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6321,7 +6321,6 @@ const mmImport=()=>{ if(!location.hash.startsWith('#mm=')) return false; localSt
 mmImport(); addEventListener('hashchange',()=>{ if(mmImport()) location.reload(); });
 const MM_RATE=parseMM(localStorage.getItem('cd_mm'));
 const mmRate=pid=>MM_RATE[pid]||0;
-const COST_ORDER=[1,2,0,3,4];   // 내역 표에 보여 주는 순서 = 주인님 단가표 순서 (영상 · 배너 영상화 · 배너 · 인터렉티브 · 세트)
 const taskOf=r=>(/tasks\/(\d{10,})/.exec(r.text||'')||[])[1]||'';   // 메모 속 두레이 업무 주소의 id (없으면 '')
 // 세트 묶기: pair[업무 id]=[배너 수량, 영상화 수량] → 둘 중 적은 쪽만큼 낱개 둘을 빼고 세트로 (q = COSTS 순서 수량, 그 자리에서 고침)
 // ponytail: 같은 두레이 업무 + 같은 달에 둘 다 있을 때만 묶음 — 달이 갈리면(11월 배너 · 12월 영상화) 낱개로 셈. 달을 넘겨 묶으려면 전체 막대에서 pair 를 만들 것
@@ -6463,23 +6462,14 @@ function renderGRM(){
    sumReal+=gReal; sumAdj+=gAdj; sumGoal+=gGoal; gCnt.forEach((n,k)=>sumCnt[k]+=n);
    if(wb) wbLabor=gGoal;
   });
-  // 마지막 줄 「웹보드 투입공수 대비」 = 웹보드 임의 비용 − 웹보드 목표금액(= 웹보드 소계 줄의 목표금액). 관리자만 (12-03 주인님 「마지막줄에 투입공수 대비 얼마나 더 +혹은 -」)
+  // 마지막 줄 「웹보드 투입공수 대비」 = 웹보드 제작비 총액 − 웹보드 목표금액(= 웹보드 소계 줄의 목표금액). 관리자만 (12-03 주인님 「마지막줄에 투입공수 대비 얼마나 더 +혹은 -」)
+  // 플러스 = 빨간 글씨 · 마이너스 = 파란 글씨 (12-03 주인님)
   const wbDiff=Math.round(costSum(wbCostQ)-wbLabor);
   const diffTr=!_isAdmin||!Object.keys(MM_RATE).length?'':`<tr style="border-top:1px solid var(--bd)">
           <td colspan="9" style="padding:9px 14px 9px 10px;font-size:15px;font-weight:700;color:var(--tx2);white-space:nowrap">웹보드 투입공수 대비</td>
-          <td title="임의 비용 ${manwon(costSum(wbCostQ))} − 투입공수 ${manwon(Math.round(wbLabor))}" style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx);white-space:nowrap">${wbDiff>0?'+':wbDiff<0?'-':''}${manwon(Math.abs(wbDiff))}</td>
+          <td title="제작비 총액 ${manwon(costSum(wbCostQ))} − 목표금액 ${manwon(Math.round(wbLabor))}" style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:${wbDiff>0?'#F04452':wbDiff<0?'#3182F6':'var(--tx)'};white-space:nowrap">${wbDiff>0?'+':wbDiff<0?'-':''}${manwon(Math.abs(wbDiff))}</td>
         </tr>`;
-  // 웹보드 임의 비용 내역: 항목별 수량 · 단가 · 금액 (관리자만 — 12-03 주인님 「스케줄표에도 … 요 항목 다 추가해줘」). 세트 줄은 그 달에 있을 때만
-  const cTd=(v,b,first)=>`<td style="padding:9px ${first?'14px 9px 10px':'10px'};text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:${b?700:500};color:${v==='-'?'var(--tx3)':'var(--tx)'};white-space:nowrap">${v}</td>`;
-  const costHtml = !_isAdmin ? '' : `<div style="margin-bottom:16px;overflow-x:auto">
-    <div style="font-size:14px;font-weight:700;color:var(--tx2);margin-bottom:6px">웹보드 임의 비용</div>
-    <table style="width:auto;min-width:0;max-width:100%;border-collapse:collapse">
-      <thead><tr style="border-bottom:2px solid var(--bd)">${['항목','수량','1set 단가','금액'].map((h,i)=>`<th style="text-align:left;padding:8px ${i?'10px':'14px 8px 10px'};font-size:13px;color:var(--tx3);font-weight:600;white-space:nowrap">${h}</th>`).join('')}</tr></thead>
-      <tbody>${COST_ORDER.filter(i=>i<4||wbCostQ[i]).map(i=>`<tr style="border-bottom:1px solid var(--bd)">${cTd(COSTS[i][0],true,true)}${cTd(wbCostQ[i]||'-',true)}${cTd(COSTS[i][1]+'만원')}${cTd(manwon(wbCostQ[i]*COSTS[i][1]),true)}</tr>`).join('')}
-        <tr style="border-top:2px solid var(--bd);background:var(--sf2)">${cTd('합계',true,true)}${cTd('')}${cTd('')}${cTd(manwon(costSum(wbCostQ)),true)}</tr>
-      </tbody>
-    </table>
-  </div>`;
+  // 아래 있던 「웹보드 임의 비용」 내역 표는 뺌 (12-03 주인님 「이건빼줘」) — 내역은 웹보드 소계 제작비 총액 칸에 마우스를 올리면 나옴
   const tableHtml = tableProjs.length ? `<div style="margin-bottom:16px;overflow-x:auto">
     <div style="font-size:14px;font-weight:700;color:var(--tx2);margin-bottom:6px">${CY}년 ${M[CM]} 프로젝트별 공수</div>
     <table style="width:auto;min-width:0;max-width:100%;border-collapse:collapse">
@@ -6493,7 +6483,7 @@ function renderGRM(){
         ${diffTr}
       </tbody>
     </table>
-  </div>${costHtml}` : '';
+  </div>` : '';
 
   // render
   const grid=document.getElementById('grm-grid');
