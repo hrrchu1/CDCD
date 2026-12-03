@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-22</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-23</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6301,7 +6301,8 @@ function pairSets(q,pair){ Object.values(pair).forEach(([b,v])=>{ const s=Math.m
 function costKind(r,pid){ const k=rangeKind(r,pid); return k===3?-1 : k===2?3 : k===0?0 : /영상화|모션화|^\s*m\s*$/i.test(r.rtitle||'')?2:1; }
 const costSum=q=>q.reduce((s,n,i)=>s+n*COSTS[i][1],0);
 // 맨 위 표 수량 칸 (12-03 주인님 「프로젝트 / 이미지/ 이미지 영상화/ 플레이어블 / 영상 / 기타 / 실공수 / 보정공수 / 제작비 총액 (임의 비용)」). tblCol = 비용 칸 번호 → 이 표의 칸
-const TBL_KINDS=['이미지','이미지 영상화','인터렉티브','영상','기타'], tblCol=ck=>ck<0?4:[0,3,1,2][ck];
+// 머리글 이름 = 「이미지set」「이미지영상화set」「영상set」 (12-03 주인님 「이미지> 이미지set 이미지영상화 > 이미지영상화set 영상> 영상set 로 바꿔줘」 — 맨 위 표만, 일정 창 종류·통계는 그대로)
+const TBL_KINDS=['이미지set','이미지영상화set','인터렉티브','영상set','기타'], tblCol=ck=>ck<0?4:[0,3,1,2][ck];
 const pctMM=p=>(p/100).toFixed(2);   // 실공수 표시: % → MM (100% = 1MM) — 12-03 주인님 「실공수 표시 1mm 단위로 적어줄래 헷갈려」. 계산은 그대로 %, 보여 줄 때만 바꿈. 숫자만(「mm 표시는 지워줘」)
 const manwon=n=>n?((n>=10000?Math.floor(n/10000)+'억 ':'')+(n%10000?(n%10000).toLocaleString()+'만':'')).trim()+'원':'-';
 const kindUnit=k=>k===3?'건':'종', kindSum=c=>c.reduce((a,b)=>a+b,0);
@@ -6432,13 +6433,13 @@ function renderGRM(){
     return `<td title="${COSTS.map(([n,p],i)=>c[i]?`${n} ${c[i]} × ${p}만`:'').filter(Boolean).join(' + ')}" style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx);white-space:nowrap">${manwon(costSum(c))}${d?` <span style="color:${d>0?'#F04452':'#3182F6'}">(${d>0?'+':'-'}${manwon(Math.abs(d))})</span>`:''}</td>`; };
   // 목표금액 = 실공수를 토대로 벌어야 하는 돈 = 사람별 실공수 × 그 사람 월 단가 (12-03 주인님 「제작비 총액 앞에 … 이걸 목표금액이라고하자」). 관리자만 · 단가(cd_mm)가 없는 브라우저에선 「-」
   const goalOf=pj=>Object.entries(projPersonDays[pj.id]||{}).reduce((a,[pid,d])=>a+(totalWD>0?Math.round(d/totalWD*100):0)/100*mmRate(pid),0);
-  const goalTd=g=>!_isAdmin?'':numTd(manwon(Math.round(g)));
+  // 금액(목표금액·제작비 총액)은 웹보드에만 — 비웹보드 줄·비웹보드 소계·합계 줄은 빈칸 (12-03 주인님 「비웹보드는 금액계산 하지마 합계금액도 금액 계산하지마」). g = null 이면 빈칸
+  const goalTd=g=>!_isAdmin?'':numTd(g==null?'':manwon(Math.round(g)));
   const sumTr=(label,real,adj,goal,cnt,top,cost)=>`<tr style="${top?'border-top:2px solid var(--bd);background:var(--key);--tx:#171717;--tx2:#171717;--tx3:#17171799':'background:var(--acc);--tx:var(--bg);--tx2:var(--bg);--tx3:color-mix(in srgb,var(--bg) 55%,transparent)'}">
           <td style="padding:9px 14px 9px 10px;font-size:15px;font-weight:700;color:var(--tx2);white-space:nowrap">${label}</td>
           ${qtds(cnt)}
           ${numTd(pctMM(real))}${numTd(pctMM(adj))}${goalTd(goal)}${costTd(cost||null,goal)}
         </tr>`;
-  let sumGoal=0;
   [['웹보드',true],['비웹보드',false]].forEach(([gLabel,wb])=>{
    const gp=tableProjs.filter(p=>isWbProj(p.id)===wb);
    if(!gp.length) return;
@@ -6454,11 +6455,11 @@ function renderGRM(){
         </div>
       </td>
       ${qtds(cnt)}
-      ${numTd(pctMM(rp))}${numTd(pctMM(ap))}${goalTd(gl)}${costTd(null)}
+      ${numTd(pctMM(rp))}${numTd(pctMM(ap))}${goalTd(wb?gl:null)}${costTd(null)}
     </tr>`;
    });
-   tblRows+=sumTr(gLabel+' 소계',gReal,gAdj,gGoal,gCnt,false,wb&&wbCostQ);
-   sumReal+=gReal; sumAdj+=gAdj; sumGoal+=gGoal; gCnt.forEach((n,k)=>sumCnt[k]+=n);
+   tblRows+=sumTr(gLabel+' 소계',gReal,gAdj,wb?gGoal:null,gCnt,false,wb&&wbCostQ);
+   sumReal+=gReal; sumAdj+=gAdj; gCnt.forEach((n,k)=>sumCnt[k]+=n);
   });
   // 아래 있던 「웹보드 임의 비용」 내역 표는 뺌 (12-03 주인님 「이건빼줘」) — 내역은 웹보드 소계 제작비 총액 칸에 마우스를 올리면 나옴
   const tableHtml = tableProjs.length ? `<div style="margin-bottom:16px;overflow-x:auto">
@@ -6470,7 +6471,7 @@ function renderGRM(){
         ${_isAdmin?['목표금액','제작비 총액'].map(k=>`<th style="text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);font-weight:600;white-space:nowrap">${k}</th>`).join(''):''}
       </tr></thead>
       <tbody>${tblRows}
-        ${sumTr('합계',sumReal,sumAdj,sumGoal,sumCnt,true)}
+        ${sumTr('합계',sumReal,sumAdj,null,sumCnt,true)}
       </tbody>
     </table>
   </div>` : '';
