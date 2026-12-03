@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-17</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-18</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6340,7 +6340,10 @@ function renderGRM(){
     const pid=task.personId;
     (ranges[task.id]||[]).forEach(r=>{
       const proj=r.projectId;
-      if(dn(r.end)>=mS&&dn(r.start)<=mE){ const q=rangeQty(r), k=rangeKind(r,pid), ck=costKind(r,pid); if(ck>=0&&isWbProj(proj)){ wbCostQ[ck]+=q; const t=ck===0||ck===2?taskOf(r):''; if(t) (wbPair[t]=wbPair[t]||[0,0])[ck/2]+=q; } (projCnt[proj]=projCnt[proj]||[0,0,0,0])[k]+=q; (projTbl[proj]=projTbl[proj]||[0,0,0,0,0])[tblCol(ck)]+=q; (personCnt[pid]=personCnt[pid]||[[0,0,0,0],[0,0,0,0]])[isWbProj(proj)?0:1][k]+=q; }
+      const q=rangeQty(r), k=rangeKind(r,pid), ck=costKind(r,pid);
+      // 제작비: 영상은 끝나는 달(마지막 아웃풋이 나오는 달)에만 셈 — 달을 걸쳐도 한 번만 (12-03 주인님 「영상이 월에 걸쳐있는건 마지막 아웃풋 나오는 시점으로 금액 계산」). 나머지 종류는 그 달에 걸치면 셈. 수량 칸은 그대로 걸친 달마다
+      if(ck>=0&&isWbProj(proj)&&(k===1 ? r.end.slice(0,7)===grmYM() : dn(r.end)>=mS&&dn(r.start)<=mE)){ wbCostQ[ck]+=q; const t=ck===0||ck===2?taskOf(r):''; if(t) (wbPair[t]=wbPair[t]||[0,0])[ck/2]+=q; }
+      if(dn(r.end)>=mS&&dn(r.start)<=mE){ (projCnt[proj]=projCnt[proj]||[0,0,0,0])[k]+=q; (projTbl[proj]=projTbl[proj]||[0,0,0,0,0])[tblCol(ck)]+=q; (personCnt[pid]=personCnt[pid]||[[0,0,0,0],[0,0,0,0]])[isWbProj(proj)?0:1][k]+=q; }
       // count overlap with this month's weekdays
       wds.forEach(({ds})=>{
         if(dn(ds)>=dn(r.start)&&dn(ds)<=dn(r.end)){
