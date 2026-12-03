@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-24</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-25</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6349,10 +6349,10 @@ function wbMonth(y,m){
   return {adj, goal:Math.round(goal), cost:costSum(wbCostQty(y,m))};
 }
 // 통계 › 연간 맨 위: 웹보드 달별 입력공수 · 목표금액 · 제작비 총액 · +금액 (관리자만 — 12-03 주인님 「4월부터 보정공수 / 목표금액 / 제작비 총액 / +금액 이렇게 표만들어줘」「표어딨어」)
-// ponytail: 4월부터로 고정 — 해가 바뀌어 1월부터 봐야 하면 START 를 0 으로
+// ponytail: 3월부터로 고정(12-03 주인님 「3월부터 12월까지 금액표 다시만들어줘」) — 해가 바뀌어 1월부터 봐야 하면 START 를 0 으로
 function wbYearTable(){
   if(!_isAdmin) return '';
-  const START=3, has=Object.keys(MM_RATE).length>0, sign=d=>(d>0?'+':d<0?'-':'')+manwon(Math.abs(d));
+  const START=2, has=Object.keys(MM_RATE).length>0, sign=d=>(d>0?'+':d<0?'-':'')+manwon(Math.abs(d));
   const diffTd=d=>!has?tTd('-'):`<td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;white-space:nowrap;color:${d>0?'#F04452':d<0?'#3182F6':'var(--tx)'}">${sign(d)}</td>`;
   let tA=0, tG=0, tC=0, rows='';
   for(let m=START;m<12;m++){ const {adj,goal,cost}=wbMonth(CY,m); tA+=adj; tG+=goal; tC+=cost; rows+=`<tr style="${T_ROW}">${tTd(m+1+'월',true)}${tTd(pctMM(adj))}${tTd(has?manwon(goal):'-')}${tTd(manwon(cost))}${diffTd(cost-goal)}</tr>`; }
