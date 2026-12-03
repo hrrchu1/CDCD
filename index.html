@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-13</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1203-14</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6429,17 +6429,20 @@ function renderGRM(){
   // 임의 비용 칸은 관리자에게만 (12-03 주인님). ponytail: 화면에서만 가림 — 단가는 페이지 소스에 그대로 있음. 진짜로 숨기려면 단가를 cdcd_secrets 로
   // 칸 자리 = 수량 5칸 · 실공수 · 보정공수 · 제작비 총액 (12-03 주인님이 적어 주신 순서)
   // 소계 줄 = 뒤집은 띠(밝은 화면 검정·어두운 화면 흰색), 합계 = 라임 (12-03 주인님 「웹보드소계와 비웹보드 소계 눈에 더 잘띄게」)
-  const costTd=c=>!_isAdmin?'':`<td ${c==null?'':`title="${COSTS.map(([n,p],i)=>c[i]?`${n} ${c[i]} × ${p}만`:'').filter(Boolean).join(' + ')}"`} style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx);white-space:nowrap">${c==null?'':manwon(costSum(c))}</td>`;
   const numTd=v=>`<td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx);white-space:nowrap">${v}</td>`;
+  // 제작비 총액 옆에 목표금액 대비 +/− 를 적음: 플러스 빨강 · 마이너스 파랑, 단가가 있는 브라우저에서만 (12-03 주인님 「플러스면 빨간글씨로 마이너스면 파란글씨로」「그냥 제작비 총액옆에 적어주면 되는데」 — 따로 있던 마지막 줄 「웹보드 투입공수 대비」 는 없앰). 칸에 마우스를 올리면 내역
+  const costTd=(c,goal)=>{ if(!_isAdmin) return ''; if(c==null) return numTd('');
+    const d=Math.round(costSum(c)-goal);
+    return `<td title="${COSTS.map(([n,p],i)=>c[i]?`${n} ${c[i]} × ${p}만`:'').filter(Boolean).join(' + ')}" style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx);white-space:nowrap">${manwon(costSum(c))}${Object.keys(MM_RATE).length&&d?`<span style="margin-left:10px;color:${d>0?'#F04452':'#3182F6'}">${d>0?'+':'-'}${manwon(Math.abs(d))}</span>`:''}</td>`; };
   // 목표금액 = 실공수를 토대로 벌어야 하는 돈 = 사람별 실공수 × 그 사람 월 단가 (12-03 주인님 「제작비 총액 앞에 … 이걸 목표금액이라고하자」). 관리자만 · 단가(cd_mm)가 없는 브라우저에선 「-」
   const goalOf=pj=>Object.entries(projPersonDays[pj.id]||{}).reduce((a,[pid,d])=>a+(totalWD>0?Math.round(d/totalWD*100):0)/100*mmRate(pid),0);
   const goalTd=g=>!_isAdmin?'':numTd(manwon(Math.round(g)));
   const sumTr=(label,real,adj,goal,cnt,top,cost)=>`<tr style="${top?'border-top:2px solid var(--bd);background:var(--key);--tx:#171717;--tx2:#171717;--tx3:#17171799':'background:var(--acc);--tx:var(--bg);--tx2:var(--bg);--tx3:color-mix(in srgb,var(--bg) 55%,transparent)'}">
           <td style="padding:9px 14px 9px 10px;font-size:15px;font-weight:700;color:var(--tx2);white-space:nowrap">${label}</td>
           ${qtds(cnt)}
-          ${numTd(pctMM(real))}${numTd(pctMM(adj))}${goalTd(goal)}${costTd(cost||null)}
+          ${numTd(pctMM(real))}${numTd(pctMM(adj))}${goalTd(goal)}${costTd(cost||null,goal)}
         </tr>`;
-  let sumGoal=0, wbLabor=0;
+  let sumGoal=0;
   [['웹보드',true],['비웹보드',false]].forEach(([gLabel,wb])=>{
    const gp=tableProjs.filter(p=>isWbProj(p.id)===wb);
    if(!gp.length) return;
@@ -6460,15 +6463,7 @@ function renderGRM(){
    });
    tblRows+=sumTr(gLabel+' 소계',gReal,gAdj,gGoal,gCnt,false,wb&&wbCostQ);
    sumReal+=gReal; sumAdj+=gAdj; sumGoal+=gGoal; gCnt.forEach((n,k)=>sumCnt[k]+=n);
-   if(wb) wbLabor=gGoal;
   });
-  // 마지막 줄 「웹보드 투입공수 대비」 = 웹보드 제작비 총액 − 웹보드 목표금액(= 웹보드 소계 줄의 목표금액). 관리자만 (12-03 주인님 「마지막줄에 투입공수 대비 얼마나 더 +혹은 -」)
-  // 플러스 = 빨간 글씨 · 마이너스 = 파란 글씨 (12-03 주인님)
-  const wbDiff=Math.round(costSum(wbCostQ)-wbLabor);
-  const diffTr=!_isAdmin||!Object.keys(MM_RATE).length?'':`<tr style="border-top:1px solid var(--bd)">
-          <td colspan="9" style="padding:9px 14px 9px 10px;font-size:15px;font-weight:700;color:var(--tx2);white-space:nowrap">웹보드 투입공수 대비</td>
-          <td title="제작비 총액 ${manwon(costSum(wbCostQ))} − 목표금액 ${manwon(Math.round(wbLabor))}" style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:${wbDiff>0?'#F04452':wbDiff<0?'#3182F6':'var(--tx)'};white-space:nowrap">${wbDiff>0?'+':wbDiff<0?'-':''}${manwon(Math.abs(wbDiff))}</td>
-        </tr>`;
   // 아래 있던 「웹보드 임의 비용」 내역 표는 뺌 (12-03 주인님 「이건빼줘」) — 내역은 웹보드 소계 제작비 총액 칸에 마우스를 올리면 나옴
   const tableHtml = tableProjs.length ? `<div style="margin-bottom:16px;overflow-x:auto">
     <div style="font-size:14px;font-weight:700;color:var(--tx2);margin-bottom:6px">${CY}년 ${M[CM]} 프로젝트별 공수</div>
@@ -6480,7 +6475,6 @@ function renderGRM(){
       </tr></thead>
       <tbody>${tblRows}
         ${sumTr('합계',sumReal,sumAdj,sumGoal,sumCnt,true)}
-        ${diffTr}
       </tbody>
     </table>
   </div>` : '';
