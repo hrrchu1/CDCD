@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-12</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-13</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6433,7 +6433,7 @@ function renderGRM(){
   // 실제 일정은 없지만 보정공수만 입력된 프로젝트도 표에는 포함
   const adjOnlyProjs = PROJECTS.filter(p=>!activeProjs.some(a=>a.id===p.id) && getProjAdj(p.id)!=null);
   const tableProjs = [...activeProjs, ...adjOnlyProjs];
-  const tableHtml = tableProjs.length ? (_isAdmin?U_NOTE:'')+projTable(`${CY}년 ${M[CM]} 프로젝트별 공수`,[{y:CY,m:CM}]) : '';
+  const tableHtml = tableProjs.length ? (_isAdmin?U_NOTE:'')+projTable(`${CY}년 ${M[CM]} 프로젝트별 공수`,[{y:CY,m:CM}]) : ''; // 통계 월간에만 — 작업자별·프로젝트별 화면엔 안 그림 (12-04 주인님 「작업자별 프로젝트별에서는 표빼라고 말했잖니」)
 
   if(_grmView==='stats'){
     // ── 통계 뷰 (리뷰 탭에서 옮김, 12-02) ── 월간엔 위 「프로젝트별 공수」 표도 (12-04 주인님 「이게 그냥 통계탭의 월간에 나와야할듯」)
@@ -6512,7 +6512,7 @@ function renderGRM(){
         <div style="display:flex;flex-direction:column;align-items:flex-start;gap:1px">${tags}</div>
       </div>`;
     });
-    grid.innerHTML=`<div style="grid-column:1/-1">${tableHtml}${html}</div>`;
+    grid.innerHTML=`<div style="grid-column:1/-1">${html}</div>`;
     return;
   }
 
@@ -6618,7 +6618,7 @@ function renderGRM(){
 
   if(!people.length) html=`<div style="color:var(--tx3);font-size:15px;padding:20px;text-align:center">팀원 정보가 없어요</div>`;
 
-  grid.innerHTML=`<div style="grid-column:1/-1">${tableHtml}${html}</div>`;
+  grid.innerHTML=`<div style="grid-column:1/-1">${html}</div>`;
 }
 
 
