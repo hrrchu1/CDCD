@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-9</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-10</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6392,7 +6392,9 @@ function wbYearTable(){
   const diffTd=(d,v=sign(d))=>!has||(v==='')?tTd('-'):`<td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;white-space:nowrap;color:${d>0?'#F04452':d<0?'#3182F6':'var(--tx)'}">${v}</td>`, judge=d=>d>0?'이득':d<0?'손실':'';
   let tA=0, tG=0, tC=0, rows='';
   for(let m=START;m<12;m++){ const {adj,goal,cost}=wbMonth(CY,m); tA+=adj; tG+=goal; tC+=cost; rows+=`<tr style="${T_ROW}">${tTd(`${CY}.${String(m+1).padStart(2,'0')}`,true)}${tTd(pctMM(adj),0,0,SAME_BG)}${tTd(has?manwon(goal):'-',0,0,SAME_BG)}${tTd(manwon(cost))}${diffTd(cost-goal)}${diffTd(cost-goal,judge(cost-goal))}</tr>`; }
-  return `<table style="${T_TABLE};margin-bottom:20px">
+  // 표 위 산식 한 줄 = 주인님 엑셀 설명 줄 그대로 (12-04 「표 위에 상세 설명 작게 넣어줄래용」)
+  return `<div style="font-size:13px;color:var(--tx3);margin-bottom:6px">입력MM 계 = 직급별 합 · 내부 비용 = 직급 MM×단가 합 · 외주 환산비 = Σ(수량×단가) · 차액 = 외주 환산비 − 내부 비용 · 판정 = +이득 / −손실</div>
+    <table style="${T_TABLE};margin-bottom:20px">
       <thead><tr style="${T_HEAD}">${tTh('연월',true)}${['입력MM 계','내부 비용','외주 환산비','차액','판정'].map((h,i)=>tTh(h,0,i<2?SAME_BG:'')).join('')}</tr></thead>
       <tbody>${rows}<tr style="${T_SUM}">${tTd('합계',true)}${tTd(pctMM(tA),0,0,SAME_BG)}${tTd(has?manwon(tG):'-',0,0,SAME_BG)}${tTd(manwon(tC))}${tTd(has?sign(tC-tG):'-')}${tTd(has&&judge(tC-tG)||'-')}</tr></tbody>
     </table>`;
