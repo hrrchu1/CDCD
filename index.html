@@ -821,7 +821,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-29</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-30</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6238,9 +6238,10 @@ const T_TABLE='width:auto;min-width:0;max-width:100%;border-collapse:collapse', 
 const SAME_BG='background:color-mix(in srgb,var(--tx) 6%,transparent);';
 // 공수 요약표 · TOP 프로젝트 표의 두 묶음 사이 세로줄 (소재 종류 · 금액 ㅣ 공수)
 const DIV='border-left:2px solid var(--tx3);';
-const tTh=(h,first,bg='')=>`<th style="${bg}text-align:left;padding:8px ${first?'14px 8px 10px':'10px'};font-size:13px;color:var(--tx3);font-weight:600;white-space:nowrap">${h}</th>`;
+// 월간·연간통계 표 글자 = 머리글 11 · 칸 13 (12-04 주인님 「표안의 텍스트들 전부 2px정도 줄여서 공간좀 확보해줘」 — 그 전 13 · 15)
+const tTh=(h,first,bg='')=>`<th style="${bg}text-align:left;padding:8px ${first?'14px 8px 10px':'10px'};font-size:11px;color:var(--tx3);font-weight:600;white-space:nowrap">${h}</th>`;
 // sum = 합계 칸(세로 합계 열)도 라임
-const tTd=(v,first,sum,bg='')=>`<td style="${bg}padding:9px ${first?'14px 9px 10px':'10px'};text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;white-space:nowrap;${sum?`background:var(--key);color:#171717${v==='-'?'99':''}`:`color:${v==='-'?'var(--tx3)':'var(--tx)'}`}">${v}</td>`;
+const tTd=(v,first,sum,bg='')=>`<td style="${bg}padding:9px ${first?'14px 9px 10px':'10px'};text-align:left;font-size:13px;font-family:'Pretendard',sans-serif;font-weight:700;white-space:nowrap;${sum?`background:var(--key);color:#171717${v==='-'?'99':''}`:`color:${v==='-'?'var(--tx3)':'var(--tx)'}`}">${v}</td>`;
 // ── 표 한 벌 (12-04 주인님 「표들을 통일하라고 몇번말해 … 전부 통일좀 하라고」) ──
 // GRM 프로젝트별·사람별 맨 위 표, 통계 월간, 통계 연간이 모두 이 표 하나로 그림 — 칸 · 이름 · 순서 · 너비 · 소계/합계 줄이 전부 같음
 // 칸 = 첫 칸 · 소재 종류 5칸 · 외주 환산비 ┃ 투입MM · 입력MM · 내부 비용 · 차액 (금액 3칸은 관리자만, 값은 웹보드 줄에만 — 12-03 「비웹보드는 금액계산 하지마」)
