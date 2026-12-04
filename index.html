@@ -822,7 +822,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-27</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-28</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6618,9 +6618,9 @@ function renderGRM(){
     </div>`;
   });
 
-  // 줄 = 파트마다 한 줄(GROUPS 순서) + 팀장은 맨 아래 따로 한 줄 (12-04 주인님 「작업자별은 디자인파트 영상파트로 나눠서 2줄로 만들어버리면 되겠네 현희진은 따로빼서 3줄로」)
+  // 줄 = 파트마다 한 줄(GROUPS 순서), 팀장은 첫 줄(디자인 파트) 끝 = 최희영 옆 (12-04 주인님 「현희진은 최희영 옆에 놔줄래」 — 바로 전엔 맨 아래 따로 한 줄 · 12-04 주인님 「작업자별은 디자인파트 영상파트로 나눠서 2줄로 만들어버리면 되겠네 현희진은 따로빼서 3줄로」)
   const lead=p=>p.role==='팀장', line=ps=>ps.length?`<div class="grm-cards">${ps.map(p=>cardOf[p.id]).join('')}</div>`:'';
-  html=people.length?`<div style="display:flex;flex-direction:column;gap:12px">${GROUPS.map(g=>line(people.filter(p=>!lead(p)&&g.members.some(m=>m.id===p.id)))).join('')}${line(people.filter(lead))}</div>`:`<div style="color:var(--tx3);font-size:15px;padding:20px;text-align:center">팀원 정보가 없어요</div>`;
+  html=people.length?`<div style="display:flex;flex-direction:column;gap:12px">${GROUPS.map((g,i)=>line([...people.filter(p=>!lead(p)&&g.members.some(m=>m.id===p.id)),...(i?[]:people.filter(lead))])).join('')}</div>`:`<div style="color:var(--tx3);font-size:15px;padding:20px;text-align:center">팀원 정보가 없어요</div>`;
 
   grid.innerHTML=`<div style="grid-column:1/-1">${html}</div>`;
 }
