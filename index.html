@@ -426,8 +426,9 @@ a[href]{pointer-events:auto!important;cursor:pointer!important}
 .grm-vbtn.active{background:var(--acc);color:#fff;border-color:var(--acc)}
 .grm-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 @media(max-width:700px){.grm-grid{grid-template-columns:1fr}}
-/* 작업자별 · 프로젝트별 카드 = 한 줄에 5개 (12-04 주인님 「한줄에 3명씩 … 스크롤 많이 안내려도 되게」→「한줄에 5명씩 배치해도 되겠다」). 좁은 창은 3개 · 1개 */
-.grm-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+/* 작업자별 · 프로젝트별 카드 = 한 줄에 6개 (12-04 주인님 「한줄에 3명씩」→「5명씩」→「한줄에6개씩 배치해줘」). 좁은 창은 3개 · 1개. 카드가 좁아 안쪽 여백 12 */
+.grm-cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.grm-cards .grm-card{padding:12px}
 @media(max-width:1300px){.grm-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.grm-cards{grid-template-columns:1fr}}
 .grm-card{background:var(--sur);border:1px solid var(--bd);border-radius:12px;padding:16px;box-shadow:var(--sh)}
@@ -821,7 +822,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-24</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-25</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6367,9 +6368,12 @@ function wbCostQty(y,m,pj){ // pj 를 주면 그 프로젝트 것만
 }
 // 프로젝트 → {personId: 그 달 영업일 수}
 // 한 사람이 같은 날 막대 n개를 걸었으면 그날 하루를 1/n 씩 나눔 → 한 사람 한 달 최대 1.00 (12-04 주인님 「투입 1.1이 되는거 이상해 제대로 계산해봐바」 — 그 전엔 막대마다 하루씩 다 세서 겹친 날이 두 번 들어감: 8월 22일 ÷ 영업일 20일 = 1.10)
+// 팀장(현희진) 공수는 관리자만 — 팀원 화면에선 팀장 막대·입력MM 을 아예 안 셈 (12-04 주인님 「팀원들은 내 공수는 못보게해줘」「관리자만 현희진 공수 볼수있음」)
+const grmHide=pid=>!_isAdmin&&getAllPeople().find(p=>p.id===pid)?.role==='팀장';
+const grmPeople=()=>getPeople().filter(p=>!grmHide(p.id));
 function projPersonDaysOf(y,m){
   const w=getWeekdays(y,m).filter(({ds})=>isWorkDay(ds)), o={}, byP={}; PROJECTS.forEach(p=>{o[p.id]={}});
-  tasks.forEach(t=>(byP[t.personId]=byP[t.personId]||[]).push(...(ranges[t.id]||[]).filter(r=>r.projectId)));
+  tasks.forEach(t=>{ if(!grmHide(t.personId)) (byP[t.personId]=byP[t.personId]||[]).push(...(ranges[t.id]||[]).filter(r=>r.projectId)); });
   Object.entries(byP).forEach(([pid,rs])=>w.forEach(({ds})=>{ const x=dn(ds), on=rs.filter(r=>x>=dn(r.start)&&x<=dn(r.end)); on.forEach(r=>{ const d=o[r.projectId]=o[r.projectId]||{}; d[pid]=(d[pid]||0)+1/on.length; }); }));
   return o;
 }
@@ -6378,7 +6382,7 @@ function projMMOf(y,m){
 // % 는 반올림 안 하고 더함 — 프로젝트마다 반올림해 더하면 한 사람 합이 1.01~1.02 가 됨. 반올림은 보여 줄 때(pctMM)만
   const wd=getWorkingDays(y,m), ppd=projPersonDaysOf(y,m), pct=d=>wd>0?d/wd*100:0, a=grmAdj?.[ymOf(y,m)]||{}, o={};
   Object.entries(ppd).forEach(([pj,pd])=>Object.entries(pd).forEach(([pid,d])=>{ const x=o[pj]=o[pj]||[0,0,0]; x[0]+=pct(d); x[1]+=pct(d); x[2]+=pct(d)/100*mmRate(pid); }));
-  getPeople().forEach(p=>Object.entries(a[p.id]||{}).forEach(([pj,v])=>{ if(v!=null){ const x=o[pj]=o[pj]||[0,0,0], dl=v-pct(ppd[pj]?.[p.id]||0); x[1]+=dl; x[2]+=dl/100*mmRate(p.id); } }));
+  grmPeople().forEach(p=>Object.entries(a[p.id]||{}).forEach(([pj,v])=>{ if(v!=null){ const x=o[pj]=o[pj]||[0,0,0], dl=v-pct(ppd[pj]?.[p.id]||0); x[1]+=dl; x[2]+=dl/100*mmRate(p.id); } }));
   return o;
 }
 // 그 달 웹보드 합계 = 맨 위 표 웹보드 소계 줄과 같은 셈: real = 투입MM(%) · adj = 입력MM(%) · goal = 환산제작비 · cost = 청구 금액(실 제작비) · q = 그 금액에 든 수량(COSTS 순서)
@@ -6458,7 +6462,7 @@ function renderGRM(){
 
   // render
   const grid=document.getElementById('grm-grid');
-  const people=getPeople();
+  const people=grmPeople();
 
   if(_grmView==='proj'){
     // ── 프로젝트별 뷰 ──
@@ -6531,7 +6535,7 @@ function renderGRM(){
   }
 
   // ── 작업자별 뷰 (기존) ──
-  let html='';
+  let html=''; const cardOf={};
   people.forEach(person=>{
     const pd=personDays[person.id]||{};
     const totalPersonDays=Object.values(pd).reduce((a,b)=>a+b,0);
@@ -6593,7 +6597,7 @@ function renderGRM(){
     const grpBadges=[['웹보드',true],['비웹보드',false]].map(([label,wb])=>{
       const d=projEntries.filter(([projId])=>isWbProj(projId)===wb).reduce((s,[,x])=>s+x,0);
       const txt=kindText(personCnt[person.id]?.[wb?0:1]);
-      return (d||txt) ? `<div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2);white-space:nowrap"><b>${label}</b> ${pctMM(totalWD>0?Math.round(d/totalWD*100):0)}${txt?' · '+txt:''}</div>` : '';
+      return (d||txt) ? `<div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2);word-break:keep-all"><b>${label}</b> ${pctMM(totalWD>0?Math.round(d/totalWD*100):0)}${txt?' · '+txt:''}</div>` : '';
     }).join('');
 
     const emptyMsg=tagEntries.length===0
@@ -6612,7 +6616,7 @@ function renderGRM(){
         <button type="button" onclick="grmAddProj('${person.id}')" class="btn btn-g" style="font-size:13px;padding:3px 9px;border-radius:6px">+ 프로젝트 추가</button>
       </span>` : '';
 
-    html+=`
+    cardOf[person.id]=`
     <div class="grm-card">
       <div style="margin-bottom:8px">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -6628,7 +6632,9 @@ function renderGRM(){
     </div>`;
   });
 
-  html=people.length?`<div class="grm-cards">${html}</div>`:`<div style="color:var(--tx3);font-size:15px;padding:20px;text-align:center">팀원 정보가 없어요</div>`;
+  // 줄 = 파트마다 한 줄(GROUPS 순서) + 팀장은 맨 아래 따로 한 줄 (12-04 주인님 「작업자별은 디자인파트 영상파트로 나눠서 2줄로 만들어버리면 되겠네 현희진은 따로빼서 3줄로」)
+  const lead=p=>p.role==='팀장', line=ps=>ps.length?`<div class="grm-cards">${ps.map(p=>cardOf[p.id]).join('')}</div>`:'';
+  html=people.length?`<div style="display:flex;flex-direction:column;gap:12px">${GROUPS.map(g=>line(people.filter(p=>!lead(p)&&g.members.some(m=>m.id===p.id)))).join('')}${line(people.filter(lead))}</div>`:`<div style="color:var(--tx3);font-size:15px;padding:20px;text-align:center">팀원 정보가 없어요</div>`;
 
   grid.innerHTML=`<div style="grid-column:1/-1">${html}</div>`;
 }
@@ -6669,7 +6675,7 @@ function grmRemoveProj(personId, projId){
 function getProjAdj(projId){
   // 프로젝트별 보정 합계
   const ym=grmYM();
-  const people=getPeople();
+  const people=grmPeople();
   let sum=0, hasAny=false;
   people.forEach(p=>{
     const v=grmAdj?.[ym]?.[p.id]?.[projId];
