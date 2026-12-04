@@ -426,8 +426,9 @@ a[href]{pointer-events:auto!important;cursor:pointer!important}
 .grm-vbtn.active{background:var(--acc);color:#fff;border-color:var(--acc)}
 .grm-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 @media(max-width:700px){.grm-grid{grid-template-columns:1fr}}
-/* 작업자별 · 프로젝트별 카드 = 한 줄에 3개 (12-04 주인님 「한줄에 3명씩 배치해서 스크롤 많이 안내려도 되게」) */
-.grm-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+/* 작업자별 · 프로젝트별 카드 = 한 줄에 5개 (12-04 주인님 「한줄에 3명씩 … 스크롤 많이 안내려도 되게」→「한줄에 5명씩 배치해도 되겠다」). 좁은 창은 3개 · 1개 */
+.grm-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media(max-width:1300px){.grm-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.grm-cards{grid-template-columns:1fr}}
 .grm-card{background:var(--sur);border:1px solid var(--bd);border-radius:12px;padding:16px;box-shadow:var(--sh)}
 .grm-card-title{font-size:15px;font-weight:700;color:var(--tx2);margin-bottom:12px;text-transform:uppercase;letter-spacing:.5px}
@@ -820,7 +821,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-21</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-22</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -4376,7 +4377,7 @@ function renderLeaveList(){
   all.forEach(({person,lv})=>{
     if(!summary[person.id]) return;
     // 현재 달에 걸치는 휴가만 집계
-    const wds=getWeekdays(CY,CM);
+    const wds=getWeekdays(CY,CM).filter(({ds})=>isWorkDay(ds)); // 휴가 일수도 공휴일 뺌
     const dn2=s=>new Date(s).getTime();
     const monthDays=wds.filter(({ds})=>dn2(ds)>=dn2(lv.start)&&dn2(ds)<=dn2(lv.end)).length;
     if(monthDays===0) return;
@@ -4671,8 +4672,10 @@ function getWeekdays(y,m){
   return res;
 }
 // 공휴일 제외 실제 근무일 수
+// 공휴일·직접 넣은 휴일이 아닌 평일인지 — 공수(투입MM)·휴가 일수를 셀 때 분자도 이걸로 (12-04 주인님 「당연히 공휴일 휴일 제외해야지」 — 그 전엔 막대가 12/25 를 덮으면 23일 ÷ 영업일 22일 = 1.05)
+const isWorkDay=ds=>!KR_HOLIDAYS[ds]&&!customHolidays[ds];
 function getWorkingDays(y,m){
-  return getWeekdays(y,m).filter(({ds})=>!KR_HOLIDAYS[ds]&&!customHolidays[ds]).length;
+  return getWeekdays(y,m).filter(({ds})=>isWorkDay(ds)).length;
 }
 function addWeekdays(dateStr,delta){
   const d=new Date(dateStr);const sign=delta>0?1:-1;let rem=Math.abs(delta);
@@ -6364,7 +6367,7 @@ function wbCostQty(y,m,pj){ // pj 를 주면 그 프로젝트 것만
 }
 // 프로젝트 → {personId: 그 달 영업일 수}
 function projPersonDaysOf(y,m){
-  const w=getWeekdays(y,m), o={}; PROJECTS.forEach(p=>{o[p.id]={}});
+  const w=getWeekdays(y,m).filter(({ds})=>isWorkDay(ds)), o={}; PROJECTS.forEach(p=>{o[p.id]={}});
   tasks.forEach(t=>(ranges[t.id]||[]).forEach(r=>{ if(!r.projectId) return; const n=w.filter(({ds})=>dn(ds)>=dn(r.start)&&dn(ds)<=dn(r.end)).length; if(n){ const d=o[r.projectId]=o[r.projectId]||{}; d[t.personId]=(d[t.personId]||0)+n; } }));
   return o;
 }
@@ -6421,7 +6424,7 @@ function renderGRM(){
       if(dn(r.end)>=mS&&dn(r.start)<=mE){ (projCnt[proj]=projCnt[proj]||[0,0,0,0])[k]+=q; (projTbl[proj]=projTbl[proj]||[0,0,0,0,0])[tblCol(ck)]+=q; (personCnt[pid]=personCnt[pid]||[[0,0,0,0],[0,0,0,0]])[isWbProj(proj)?0:1][k]+=q; }
       // count overlap with this month's weekdays
       wds.forEach(({ds})=>{
-        if(dn(ds)>=dn(r.start)&&dn(ds)<=dn(r.end)){
+        if(isWorkDay(ds)&&dn(ds)>=dn(r.start)&&dn(ds)<=dn(r.end)){
           if(!personDays[pid][proj])personDays[pid][proj]=0;
           personDays[pid][proj]++;
         }
@@ -6477,7 +6480,7 @@ function renderGRM(){
         const pct=totalWD>0?Math.round(d/totalWD*100):0;
         const adjVal=getAdj(personId,proj.id);
         const adjHtml=`<span style="display:inline-flex;align-items:center;gap:4px;margin-left:8px">
-          <span style="font-size:13px;color:var(--tx3)">입력</span>
+          <span style="font-size:13px;color:var(--tx3);white-space:nowrap">입력</span>
           <input type="number" class="no-spin" min="0" max="200" placeholder="-"
             value="${adjVal??''}"
             onblur="setAdj('${personId}','${proj.id}',this.value);renderGRM()" ${_isAdmin?'':'disabled'}
@@ -6487,7 +6490,7 @@ function renderGRM(){
         </span>`;
         return `<div style="display:flex;align-items:center;gap:8px;padding:2px 0;font-size:13px;color:var(--tx)">
           <span style="width:7px;height:7px;border-radius:50%;background:${person?.color||'#9a9a9a'};flex-shrink:0;display:inline-block"></span>
-          <span style="min-width:88px;font-weight:600">${person?.name||personId}</span>
+          <span style="min-width:60px;font-weight:600;white-space:nowrap">${person?.name||personId}</span>
           <span style="min-width:34px;text-align:right;font-family:'Pretendard',sans-serif;font-weight:700">${pct}%</span>
           ${adjHtml}
         </div>`;
@@ -6557,7 +6560,7 @@ function renderGRM(){
       const adjVal=getAdj(person.id,projId);
       const isManual = manualProjIds.includes(projId);
       const adjHtml=`<span style="display:inline-flex;align-items:center;gap:4px;margin-left:8px">
-        <span style="font-size:13px;color:var(--tx3)">입력</span>
+        <span style="font-size:13px;color:var(--tx3);white-space:nowrap">입력</span>
         <input type="number" class="no-spin" min="0" max="200" placeholder="-"
           value="${adjVal??''}"
           onblur="setAdj('${person.id}','${projId}',this.value);renderGRM()" ${_isAdmin?'':'disabled'}
@@ -6570,7 +6573,7 @@ function renderGRM(){
         : '';
       return `<div style="display:flex;align-items:center;gap:8px;padding:2px 0;font-size:13px;color:var(--tx)">
         <span style="width:7px;height:7px;border-radius:50%;background:${proj.bar};flex-shrink:0;display:inline-block"></span>
-        <span style="min-width:88px;font-weight:600">${proj.name}</span>
+        <span style="min-width:60px;font-weight:600;white-space:nowrap">${proj.name}</span>
         <span style="min-width:34px;text-align:right;font-family:'Pretendard',sans-serif;font-weight:700">${pct}%</span>
         ${adjHtml}
         ${delHtml}
