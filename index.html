@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-18</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-19</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6270,7 +6270,8 @@ function projTable(title,months,note){
     const sub={label:g+' 소계',type:'sub',cnt:z(),real:0,adj:0,goal:wb?0:null,q:wb?q:null};
     ps.forEach(p=>{
       const [real,adj,goal]=mm[p.id], cnt=months.reduce((a,{y,m})=>monthKindQty(y,m,null,r=>r.projectId===p.id).map((n,k)=>a[k]+n),z());
-      rows.push({label:projCell(p),cnt,real,adj,goal:wb?goal:null,q:null});
+      // 웹보드 프로젝트 줄도 외주 환산비 · 차액 · 판정 채움 (12-04 주인님 「프로젝트별에서도 웹보드는 외주환산비와 차액 판정 다 채워줄래?」 — 그 전엔 소계 줄에만)
+      rows.push({label:projCell(p),cnt,real,adj,goal:wb?goal:null,q:wb?months.reduce((a,{y,m})=>wbCostQty(y,m,p.id).map((n,i)=>a[i]+n),z()):null});
       [sub,tot].forEach(t=>{ cnt.forEach((n,k)=>t.cnt[k]+=n); t.real+=real; t.adj+=adj; }); if(wb) sub.goal+=goal;
     });
     rows.push(sub);
@@ -6348,11 +6349,11 @@ function setGrmView(v){
 }
 const ymOf=(y,m)=>`${y}-${String(m+1).padStart(2,'0')}`;
 // 그 달 웹보드 제작비용 수량 (COSTS 순서, 세트까지 묶음). 영상은 끝나는 달(마지막 아웃풋이 나오는 달)에만 셈 — 달을 걸쳐도 한 번만 (12-03 주인님 「영상이 월에 걸쳐있는건 마지막 아웃풋 나오는 시점으로 금액 계산」). 나머지 종류는 그 달에 걸치면 셈. 수량 칸은 그대로 걸친 달마다
-function wbCostQty(y,m){
+function wbCostQty(y,m,pj){ // pj 를 주면 그 프로젝트 것만
   const w=getWeekdays(y,m), mS=dn(w[0].ds), mE=dn(w[w.length-1].ds), ym=ymOf(y,m), q=[0,0,0,0,0], pair={};
   tasks.forEach(t=>(ranges[t.id]||[]).forEach(r=>{
     const ck=costKind(r,t.personId);
-    if(ck<0||!isWbProj(r.projectId)||!(rangeKind(r,t.personId)===1 ? r.end.slice(0,7)===ym : dn(r.end)>=mS&&dn(r.start)<=mE)) return;
+    if(ck<0||!isWbProj(r.projectId)||(pj&&r.projectId!==pj)||!(rangeKind(r,t.personId)===1 ? r.end.slice(0,7)===ym : dn(r.end)>=mS&&dn(r.start)<=mE)) return;
     const n=rangeQty(r), tk=ck===0||ck===2?taskOf(r):''; q[ck]+=n; if(tk) (pair[tk]=pair[tk]||[0,0])[ck/2]+=n;
   }));
   return pairSets(q,pair);
