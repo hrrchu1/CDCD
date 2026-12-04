@@ -823,7 +823,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-32</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-33</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -3733,9 +3733,9 @@ function renderStatsMonth(schedCount, workDays, leaveDays, leaveCount, rows, M2b
     </div>
     ${projTbl}
     ${uTitle(`${CY}년 ${CM+1}월 팀원별 제작물`)}<table style="${T_TABLE}">
-      <thead><tr style="${T_HEAD}">${tTh('순위',true)}${tTh('팀원')}${TBL_KINDS.map(k=>tTh(k)).join('')}</tr></thead>
+      <thead><tr style="${T_HEAD}">${tTh('순위',true)}${tTh('팀원')}${TBL_KINDS.map(k=>tTh(k)).join('')}${_isAdmin?tTh('외주 환산비',0,'width:110px;'):''}</tr></thead>
       <tbody>
-        ${[...rows].sort((a,b)=>kindSum(b.cnt)-kindSum(a.cnt)).map(({p,cnt},i)=>`<tr style="${T_ROW}">${tTd(kindSum(cnt)>0?i+1:'-',true)}${tTd(personCell(p))}${cnt.map((n,k)=>tTd(n?n+tblUnit(k):'-')).join('')}</tr>`).join('')}
+        ${[...rows].sort((a,b)=>kindSum(b.cnt)-kindSum(a.cnt)).map(({p,cnt},i)=>`<tr style="${T_ROW}">${tTd(kindSum(cnt)>0?i+1:'-',true)}${tTd(personCell(p))}${cnt.map((n,k)=>tTd(n?n+tblUnit(k):'-')).join('')}${_isAdmin?tTd(manwon(personCost(CY,CM,p.id))):''}</tr>`).join('')}
       </tbody>
     </table>`;
 }
@@ -3765,12 +3765,12 @@ function renderStatsYear(people, M2b){
     </div>
     ${monthTable(`${CY}년 월별`,YM,_isAdmin?U_NOTE:'')}${projTable(`${CY}년 프로젝트별`,YM)}
     ${uTitle(`${CY}년 팀원별 제작물`)}<div style="overflow-x:auto"><table style="${T_TABLE}">
-    <thead><tr style="${T_HEAD}">${tTh('순위',true)}${tTh('팀원')}${M2b.slice(2).map(m=>tTh(m)).join('')}${tTh('합계')}</tr></thead>
+    <thead><tr style="${T_HEAD}">${tTh('순위',true)}${tTh('팀원')}${M2b.slice(2).map(m=>tTh(m)).join('')}${tTh('합계')}${_isAdmin?tTh('외주 환산비',0,'width:110px;'):''}</tr></thead>
     <tbody>
       ${people.map(p=>{
           const pm = months.map(({y,m})=>kindSum(monthKindQty(y,m,p.id))); // 달마다 다섯 칸 합
           return {p, pm, total:kindSum(pm)};
-        }).sort((a,b)=>b.total-a.total).map(({p,pm,total},i)=>`<tr style="${T_ROW}">${tTd(total>0?i+1:'-',true)}${tTd(personCell(p))}${pm.map(sc=>tTd(sc||'-')).join('')}${tTd(total||'-',false,true)}</tr>`).join('')}
+        }).sort((a,b)=>b.total-a.total).map(({p,pm,total},i)=>`<tr style="${T_ROW}">${tTd(total>0?i+1:'-',true)}${tTd(personCell(p))}${pm.map(sc=>tTd(sc||'-')).join('')}${tTd(total||'-',false,true)}${_isAdmin?tTd(manwon(months.reduce((s,{y,m})=>s+personCost(y,m,p.id),0))):''}</tr>`).join('')}
     </tbody>
   </table></div>`;
 }
@@ -6359,11 +6359,15 @@ function setGrmView(v){
 }
 const ymOf=(y,m)=>`${y}-${String(m+1).padStart(2,'0')}`;
 // 그 달 웹보드 제작비용 수량 (COSTS 순서, 세트까지 묶음). 영상은 끝나는 달(마지막 아웃풋이 나오는 달)에만 셈 — 달을 걸쳐도 한 번만 (12-03 주인님 「영상이 월에 걸쳐있는건 마지막 아웃풋 나오는 시점으로 금액 계산」). 나머지 종류는 그 달에 걸치면 셈. 수량 칸은 그대로 걸친 달마다
-function wbCostQty(y,m,pj){ // pj 를 주면 그 프로젝트 것만
+// keep(r,t) = 셀 막대만 고름. wbCostQty = 웹보드만(pj 를 주면 그 프로젝트 것만) · personCost = 그 사람 것 전부(팀원별 제작물 줄의 수량과 같은 범위)
+// personCost = 월간·연간통계 팀원별 제작물 맨 오른쪽 외주 환산비 칸, 관리자만 (12-04 주인님 「팀원별 제작물에서 맨 오른쪽에 비용으로 환산해줘」)
+function wbCostQty(y,m,pj){ return costQty(y,m,r=>isWbProj(r.projectId)&&(!pj||r.projectId===pj)); }
+const personCost=(y,m,pid)=>costSum(costQty(y,m,(r,t)=>t.personId===pid));
+function costQty(y,m,keep){
   const w=getWeekdays(y,m), mS=dn(w[0].ds), mE=dn(w[w.length-1].ds), ym=ymOf(y,m), q=[0,0,0,0,0], pair={};
   tasks.forEach(t=>(ranges[t.id]||[]).forEach(r=>{
     const ck=costKind(r,t.personId);
-    if(ck<0||!isWbProj(r.projectId)||(pj&&r.projectId!==pj)||!(rangeKind(r,t.personId)===1 ? r.end.slice(0,7)===ym : dn(r.end)>=mS&&dn(r.start)<=mE)) return;
+    if(ck<0||!keep(r,t)||!(rangeKind(r,t.personId)===1 ? r.end.slice(0,7)===ym : dn(r.end)>=mS&&dn(r.start)<=mE)) return;
     const n=rangeQty(r), tk=ck===0||ck===2?taskOf(r):''; q[ck]+=n; if(tk) (pair[tk]=pair[tk]||[0,0])[ck/2]+=n;
   }));
   return pairSets(q,pair);
