@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-2</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-3</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6273,7 +6273,8 @@ function adjApply(){
   const {pid,months}=parseAdj(s); localStorage.removeItem('cd_adj');
   if(!pid||!getPeople().some(p=>p.id===pid)) return;
   Object.entries(months).forEach(([ym,o])=>{ (grmAdj[ym]=grmAdj[ym]||{})[pid]=o; });
-  fbPush(); if(curSubTab===1) renderGRM();
+  // fbPush 가 아니라 바로 저장 — 처음 열 때는 데이터가 실시간 연결(_sbConnected)보다 먼저 들어와 fbPush 가 조용히 건너뜀 (12-04 첫 링크가 화면에만 들어가고 저장 안 됨)
+  pushAllToSb(); if(curSubTab===1) renderGRM();
   showToast(`${getPeople().find(p=>p.id===pid).name} 입력MM ${Object.keys(months).length}달 넣었어요`);
 }
 mmImport(); adjImport(); addEventListener('hashchange',()=>{ if(mmImport()||adjImport()) location.reload(); });
