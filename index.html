@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-5</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-6</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6355,15 +6355,15 @@ function wbMonth(y,m){
 }
 // 스케줄표 GRM 화면 이름도 대시보드와 같게 (12-04 주인님 「스케줄 GRM에도 이 용어들로 다 바꿔줘」): 청구 금액 → 실 제작비 · 환산제작비 → 입력MM 환산제작비 · +금액 → 차액 · 연간 표 첫 칸 웹보드 → 연월(2026.03)
 // 크링이 「@ 마디팀 매출 대시보드」 표 (12-04 주인님 「연월/ 투입MM / 투입MM 환산제작비 / 실제작 수량/ 실 제작비 / 실제작비-환산제작비」→「투입 MM / 입력 MM으로」「이미지 38 · 이미지영상 10 · 영상 6 · 인터렉티브 1로 넣자」「일단 매출 대시보드 부터」)
-// 줄 = [머리글, 달 줄…, 합계] · 칸 = 연월 · 투입MM · 입력MM · 입력MM 환산제작비 · 실제작 수량 · 실 제작비 · 차액. 웹보드만, 3월부터(wbYearTable 과 같음). 스케줄표 화면엔 안 그림 — 크링이가 안 보이는 창에서 부름
+// 줄 = [머리글, 달 줄…, 합계] · 칸 = 연월 · 투입MM · 입력MM · 실제작 수량 set · 실 제작비 (12-04 「환산제작비랑 차액 항목을 지워주고 실제작 수량 > 실제작 수량 set」 — 그 전 7칸). 웹보드만, 3월부터(wbYearTable 과 같음). 스케줄표 화면엔 안 그림 — 크링이가 안 보이는 창에서 부름
 // 실제작 수량 = 실 제작비에 든 수량 그대로(영상은 끝나는 달에만) — 「배너+영상화 세트」 는 이미지 1 · 이미지영상 1 로 풀어서 셈
 const dashQty=q=>[['이미지',q[0]+q[4]],['이미지영상',q[2]+q[4]],['영상',q[1]],['인터렉티브',q[3]]].filter(([,n])=>n).map(([k,n])=>k+' '+n).join(' · ')||'-';
 console.assert(dashQty([3,2,1,0,2])==='이미지 5 · 이미지영상 3 · 영상 2' && dashQty([0,0,0,0,0])==='-', 'dashQty');
 function wbDashRows(){
-  const START=2, has=Object.keys(MM_RATE).length>0, sign=d=>(d>0?'+':d<0?'-':'')+manwon(Math.abs(d)), t={real:0,adj:0,goal:0,cost:0,q:[0,0,0,0,0]};
-  const row=(label,x)=>[label,pctMM(x.real),pctMM(x.adj),has?manwon(x.goal):'-',dashQty(x.q),manwon(x.cost),has?sign(x.cost-x.goal):'-'];
-  const rows=[['연월','투입MM','입력MM','입력MM 환산제작비','실제작 수량','실 제작비','차액']];
-  for(let m=START;m<12;m++){ const x=wbMonth(CY,m); ['real','adj','goal','cost'].forEach(k=>t[k]+=x[k]); x.q.forEach((n,i)=>t.q[i]+=n); rows.push(row(`${CY}.${String(m+1).padStart(2,'0')}`,x)); }
+  const START=2, t={real:0,adj:0,cost:0,q:[0,0,0,0,0]};
+  const row=(label,x)=>[label,pctMM(x.real),pctMM(x.adj),dashQty(x.q),manwon(x.cost)];
+  const rows=[['연월','투입MM','입력MM','실제작 수량 set','실 제작비']];
+  for(let m=START;m<12;m++){ const x=wbMonth(CY,m); ['real','adj','cost'].forEach(k=>t[k]+=x[k]); x.q.forEach((n,i)=>t.q[i]+=n); rows.push(row(`${CY}.${String(m+1).padStart(2,'0')}`,x)); }
   rows.push(row('합계',t));
   return rows;
 }
