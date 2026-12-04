@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-13</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-14</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -879,7 +879,8 @@ td.cell.leave{border-right-color:transparent}
       <div style="display:flex;gap:4px;margin-bottom:26px">
         <button id="grm-view-person" class="grm-vbtn active" onclick="setGrmView('person')">작업자별</button>
         <button id="grm-view-proj" class="grm-vbtn" onclick="setGrmView('proj')">프로젝트별</button>
-        <button id="grm-view-stats" class="grm-vbtn" onclick="setGrmView('stats')">통계</button>
+        <button id="grm-view-month" class="grm-vbtn" onclick="setGrmView('month')">월간통계</button>
+        <button id="grm-view-year" class="grm-vbtn" onclick="setGrmView('year')">연간통계</button>
       </div>
       <div class="grm-grid" id="grm-grid"></div>
     </div>
@@ -6331,12 +6332,12 @@ console.assert(rangeQty({rtitle:'2'})===2 && rangeQty({rtitle:'v+B3종'})===3 &&
   && pctMM(455)==='4.55' && pctMM(90)==='0.90' && parseMM('a:7, b:9,c:x,d').a===7 && parseMM(' a:1, b:9').b===9 && Object.keys(parseMM('c:x,d')).length===0 && mmRate('없는id')===0 && costSum([1,1,1,1,1])===1120 && pairSets([6,0,3,0,0],{a:[6,3],b:[0,0]}).join()==='3,0,0,0,3' && taskOf({text:'<a href="https://x/tasks/1234567890123">'})==='1234567890123' && costKind({kind:'영상',rtitle:'영상화5'})===2 && costKind({kind:'영상',rtitle:'무협편'})===1 && costKind({kind:'이미지',rtitle:'배너화'})===0 && costKind({kind:'기타'})===-1 && tblCol(0)===0 && tblCol(2)===1 && tblCol(3)===2 && tblCol(1)===3 && tblCol(-1)===4 && manwon(20550)==='2억 550만원' && manwon(20000)==='2억원'
   && rangeKind({kind:'이미지영상화'})===1 && costKind({kind:'이미지영상화',rtitle:'섯다 5'})===2 && costKind({kind:'영상',rtitle:'섯다 5'})===1
   && rangeKind({rtitle:'playable'})===2 && rangeKind({kind:'플레이어블'})===2 && rangeKind({kind:'인터렉티브'})===2 && rangeKind({rtitle:'인터렉티브 시안'})===2 && rangeKind({rtitle:'명장면 배너 영상화'})===1 && rangeKind({kind:'기타',rtitle:'영상'})===3, '소재 수량·종류 규칙');
-let _grmView = 'person'; // 'person' | 'proj' | 'stats'
-let _grmStats = 'month'; // 통계 뷰: 'month' | 'year'
+// 작업자별 · 프로젝트별 · 월간통계 · 연간통계 — 버튼 네 개 나란히 (12-04 주인님 「월간 통계 연간통계를 빼서 작업자별/ 프로젝트별/ 월간통계 /연간통계 이렇게 볼수잇게」 — 그 전엔 [통계] 안에 월간/연간)
+let _grmView = 'person'; // 'person' | 'proj' | 'month' | 'year'
 function setGrmView(v){
   _grmView = v;
   // 색은 .grm-vbtn CSS가 담당 (인라인 생 hex는 다크모드에서 안 보임)
-  ['person','proj','stats'].forEach(k=>document.getElementById('grm-view-'+k)?.classList.toggle('active', v===k));
+  ['person','proj','month','year'].forEach(k=>document.getElementById('grm-view-'+k)?.classList.toggle('active', v===k));
   renderGRM();
 }
 const ymOf=(y,m)=>`${y}-${String(m+1).padStart(2,'0')}`;
@@ -6435,11 +6436,10 @@ function renderGRM(){
   const tableProjs = [...activeProjs, ...adjOnlyProjs];
   const tableHtml = tableProjs.length ? (_isAdmin?U_NOTE:'')+projTable(`${CY}년 ${M[CM]} 프로젝트별 공수`,[{y:CY,m:CM}]) : ''; // 통계 월간에만 — 작업자별·프로젝트별 화면엔 안 그림 (12-04 주인님 「작업자별 프로젝트별에서는 표빼라고 말했잖니」)
 
-  if(_grmView==='stats'){
-    // ── 통계 뷰 (리뷰 탭에서 옮김, 12-02) ── 월간엔 위 「프로젝트별 공수」 표도 (12-04 주인님 「이게 그냥 통계탭의 월간에 나와야할듯」)
-    const b=k=>`<button class="grm-vbtn${_grmStats===k?' active':''}" onclick="_grmStats='${k}';renderGRM()">${k==='month'?'월간':'연간'}</button>`;
-    document.getElementById('grm-grid').innerHTML=`<div style="grid-column:1/-1"><div style="display:flex;gap:4px;margin-bottom:16px">${b('month')}${b('year')}</div><div id="rv-admin-stats"></div></div>`;
-    renderReviewStats(_grmStats,tableHtml);
+  if(_grmView==='month'||_grmView==='year'){
+    // ── 월간통계 · 연간통계 (리뷰 탭에서 옮김, 12-02) ── 월간엔 위 「프로젝트별 공수」 표도 (12-04 주인님 「이게 그냥 통계탭의 월간에 나와야할듯」)
+    document.getElementById('grm-grid').innerHTML=`<div style="grid-column:1/-1"><div id="rv-admin-stats"></div></div>`;
+    renderReviewStats(_grmView,tableHtml);
     return;
   }
 
