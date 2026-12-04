@@ -823,7 +823,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-31</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-32</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6613,7 +6613,7 @@ function renderGRM(){
           <div style="font-size:15px;font-weight:700;color:var(--tx)">${person.name}</div>
           ${mmTxt('투입MM',pctMM(usedPct))}${mmTxt('입력MM',pctMM(adjTotal))}
         </div>
-        ${grpBadges?`<div style="display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap">${grpBadges}</div>`:''}
+        ${grpBadges?`<div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:4px">${grpBadges}</div>`:''}
       </div>
       <div class="grm-breakdown" style="height:8px;margin-bottom:8px">${segments}${freeBar}</div>
       <div style="display:flex;flex-direction:column;align-items:flex-start;gap:1px">${tags}${emptyMsg}${addProjHtml}</div>
