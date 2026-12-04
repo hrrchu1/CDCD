@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-10</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-11</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -3669,7 +3669,7 @@ function renderReviewAdmin(){
 }
 
 
-function renderReviewStats(viewArg){
+function renderReviewStats(viewArg,projTbl=''){
   const wrap = document.getElementById('rv-admin-stats');
   if(!wrap) return;
   const people = getPeople();
@@ -3712,11 +3712,11 @@ function renderReviewStats(viewArg){
 
   wrap.innerHTML = `
 
-    ${!isYearView ? renderStatsMonth(schedCount, workDays, leaveDays, leaveCount, rows, M2b) : renderStatsYear(people, M2b)}
+    ${!isYearView ? renderStatsMonth(schedCount, workDays, leaveDays, leaveCount, rows, M2b, projTbl) : renderStatsYear(people, M2b)}
   `;
 }
 
-function renderStatsMonth(schedCount, workDays, leaveDays, leaveCount, rows, M2b){
+function renderStatsMonth(schedCount, workDays, leaveDays, leaveCount, rows, M2b, projTbl){
   return `
     <div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap">
       <div style="background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:7px 12px;display:flex;align-items:baseline;gap:7px;white-space:nowrap">
@@ -3724,6 +3724,7 @@ function renderStatsMonth(schedCount, workDays, leaveDays, leaveCount, rows, M2b
         <span style="font-size:13px;color:var(--tx3)">총 영업일</span>
       </div>
     </div>
+    ${projTbl}
     ${qtyTotals(pf=>monthKindQty(CY,CM,null,pf),projMMOf(CY,CM),wbMonth(CY,CM).cost)}
     ${topProjTable('월간 TOP 프로젝트',projMMOf(CY,CM),id=>monthKindQty(CY,CM,null,r=>r.projectId===id))}
     <table style="${T_TABLE}">
@@ -6405,13 +6406,6 @@ function renderGRM(){
   const M=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
   document.getElementById('grm-month-label').textContent=`${CY}년 ${M[CM]} (영업일 ${totalWD}일)`;
 
-  if(_grmView==='stats'){
-    // ── 통계 뷰 (리뷰 탭에서 옮김, 12-02) ──
-    const b=k=>`<button class="grm-vbtn${_grmStats===k?' active':''}" onclick="_grmStats='${k}';renderGRM()">${k==='month'?'월간':'연간'}</button>`;
-    document.getElementById('grm-grid').innerHTML=`<div style="grid-column:1/-1"><div style="display:flex;gap:4px;margin-bottom:16px">${b('month')}${b('year')}</div><div id="rv-admin-stats"></div></div>`;
-    renderReviewStats(_grmStats);
-    return;
-  }
 
   // person workload: for each person, count weekdays they have a range in this month
   const personDays={}; // personId → {projId → days}
@@ -6519,6 +6513,14 @@ function renderGRM(){
       </tbody>
     </table>
   </div>` : '';
+
+  if(_grmView==='stats'){
+    // ── 통계 뷰 (리뷰 탭에서 옮김, 12-02) ── 월간엔 위 「프로젝트별 공수」 표도 (12-04 주인님 「이게 그냥 통계탭의 월간에 나와야할듯」)
+    const b=k=>`<button class="grm-vbtn${_grmStats===k?' active':''}" onclick="_grmStats='${k}';renderGRM()">${k==='month'?'월간':'연간'}</button>`;
+    document.getElementById('grm-grid').innerHTML=`<div style="grid-column:1/-1"><div style="display:flex;gap:4px;margin-bottom:16px">${b('month')}${b('year')}</div><div id="rv-admin-stats"></div></div>`;
+    renderReviewStats(_grmStats,tableHtml);
+    return;
+  }
 
   // render
   const grid=document.getElementById('grm-grid');
