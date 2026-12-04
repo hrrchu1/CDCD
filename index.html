@@ -821,7 +821,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-22</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-24</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6366,21 +6366,24 @@ function wbCostQty(y,m,pj){ // pj 를 주면 그 프로젝트 것만
   return pairSets(q,pair);
 }
 // 프로젝트 → {personId: 그 달 영업일 수}
+// 한 사람이 같은 날 막대 n개를 걸었으면 그날 하루를 1/n 씩 나눔 → 한 사람 한 달 최대 1.00 (12-04 주인님 「투입 1.1이 되는거 이상해 제대로 계산해봐바」 — 그 전엔 막대마다 하루씩 다 세서 겹친 날이 두 번 들어감: 8월 22일 ÷ 영업일 20일 = 1.10)
 function projPersonDaysOf(y,m){
-  const w=getWeekdays(y,m).filter(({ds})=>isWorkDay(ds)), o={}; PROJECTS.forEach(p=>{o[p.id]={}});
-  tasks.forEach(t=>(ranges[t.id]||[]).forEach(r=>{ if(!r.projectId) return; const n=w.filter(({ds})=>dn(ds)>=dn(r.start)&&dn(ds)<=dn(r.end)).length; if(n){ const d=o[r.projectId]=o[r.projectId]||{}; d[t.personId]=(d[t.personId]||0)+n; } }));
+  const w=getWeekdays(y,m).filter(({ds})=>isWorkDay(ds)), o={}, byP={}; PROJECTS.forEach(p=>{o[p.id]={}});
+  tasks.forEach(t=>(byP[t.personId]=byP[t.personId]||[]).push(...(ranges[t.id]||[]).filter(r=>r.projectId)));
+  Object.entries(byP).forEach(([pid,rs])=>w.forEach(({ds})=>{ const x=dn(ds), on=rs.filter(r=>x>=dn(r.start)&&x<=dn(r.end)); on.forEach(r=>{ const d=o[r.projectId]=o[r.projectId]||{}; d[pid]=(d[pid]||0)+1/on.length; }); }));
   return o;
 }
 // 그 달 프로젝트별 [투입MM %, 입력MM %, 내부 비용 만원] — 표 한 벌(projTable · monthTable)이 씀. 입력MM 만 적은 프로젝트도 들어감
 function projMMOf(y,m){
-  const wd=getWorkingDays(y,m), ppd=projPersonDaysOf(y,m), pct=d=>wd>0?Math.round(d/wd*100):0, a=grmAdj?.[ymOf(y,m)]||{}, o={};
+// % 는 반올림 안 하고 더함 — 프로젝트마다 반올림해 더하면 한 사람 합이 1.01~1.02 가 됨. 반올림은 보여 줄 때(pctMM)만
+  const wd=getWorkingDays(y,m), ppd=projPersonDaysOf(y,m), pct=d=>wd>0?d/wd*100:0, a=grmAdj?.[ymOf(y,m)]||{}, o={};
   Object.entries(ppd).forEach(([pj,pd])=>Object.entries(pd).forEach(([pid,d])=>{ const x=o[pj]=o[pj]||[0,0,0]; x[0]+=pct(d); x[1]+=pct(d); x[2]+=pct(d)/100*mmRate(pid); }));
   getPeople().forEach(p=>Object.entries(a[p.id]||{}).forEach(([pj,v])=>{ if(v!=null){ const x=o[pj]=o[pj]||[0,0,0], dl=v-pct(ppd[pj]?.[p.id]||0); x[1]+=dl; x[2]+=dl/100*mmRate(p.id); } }));
   return o;
 }
 // 그 달 웹보드 합계 = 맨 위 표 웹보드 소계 줄과 같은 셈: real = 투입MM(%) · adj = 입력MM(%) · goal = 환산제작비 · cost = 청구 금액(실 제작비) · q = 그 금액에 든 수량(COSTS 순서)
 function wbMonth(y,m){
-  const wd=getWorkingDays(y,m), ppd=projPersonDaysOf(y,m), pct=d=>wd>0?Math.round(d/wd*100):0, a=grmAdj?.[ymOf(y,m)]||{};
+  const wd=getWorkingDays(y,m), ppd=projPersonDaysOf(y,m), pct=d=>wd>0?d/wd*100:0, a=grmAdj?.[ymOf(y,m)]||{};
   let real=0, adj=0, goal=0;
   PROJECTS.filter(p=>isWbProj(p.id)).forEach(p=>Object.entries(ppd[p.id]||{}).forEach(([pid,d])=>{ real+=pct(d); adj+=pct(d); goal+=pct(d)/100*mmRate(pid); }));
   // 환산제작비도 기입MM 으로 (12-03 주인님이 이름을 「기입MM 환산제작비」 로) — 사람별로 적은 만큼만 달라짐
@@ -6422,15 +6425,11 @@ function renderGRM(){
       const proj=r.projectId;
       const q=rangeQty(r), k=rangeKind(r,pid), ck=costKind(r,pid);
       if(dn(r.end)>=mS&&dn(r.start)<=mE){ (projCnt[proj]=projCnt[proj]||[0,0,0,0])[k]+=q; (projTbl[proj]=projTbl[proj]||[0,0,0,0,0])[tblCol(ck)]+=q; (personCnt[pid]=personCnt[pid]||[[0,0,0,0],[0,0,0,0]])[isWbProj(proj)?0:1][k]+=q; }
-      // count overlap with this month's weekdays
-      wds.forEach(({ds})=>{
-        if(isWorkDay(ds)&&dn(ds)>=dn(r.start)&&dn(ds)<=dn(r.end)){
-          if(!personDays[pid][proj])personDays[pid][proj]=0;
-          personDays[pid][proj]++;
-        }
-      });
     });
   });
+
+  // 사람별 프로젝트 일수 = projPersonDaysOf 를 뒤집음 (겹친 날 나누는 셈이 한 곳에만 있게)
+  Object.entries(projPersonDaysOf(CY,CM)).forEach(([pj,pd])=>Object.entries(pd).forEach(([pid,d])=>{ if(personDays[pid]) personDays[pid][pj]=d; }));
 
   // project aggregate: sum across all people
   const projDays={}; // projId → total days across team
@@ -6500,11 +6499,11 @@ function renderGRM(){
         const person=people.find(p=>p.id===personId);
         const w=totalWD>0?(d/totalWD*100).toFixed(1):0;
         const clr=person?.color||'#94a3b8';
-        return `<div class="grm-seg" title="${person?.name}: ${d}일 (${w}%)" style="width:${w}%;background:${clr}"></div>`;
+        return `<div class="grm-seg" title="${person?.name}: ${+d.toFixed(1)}일 (${w}%)" style="width:${w}%;background:${clr}"></div>`;
       }).join('');
       const teamPct=totalWD>0?Math.round(totalProjDays/(people.length*totalWD)*100):0;
       // 합산 퍼센트 (영업일 기준 개인별 합산)
-      const pctSum = memberEntries.reduce((s,[,d])=>s+(totalWD>0?Math.round(d/totalWD*100):0),0);
+      const pctSum = memberEntries.reduce((s,[,d])=>s+(totalWD>0?d/totalWD*100:0),0);
       const adjSum = getProjAdj(proj.id);
       const adjBadge = adjSum!=null
         ? `<div style="font-size:13px;font-family:'Pretendard',sans-serif;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">입력 ${adjSum}%</div>`
@@ -6516,7 +6515,7 @@ function renderGRM(){
             <div style="font-size:15px;font-weight:700;color:var(--tx)">${proj.name}</div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
-            <div style="font-size:13px;font-family:'Pretendard',sans-serif;color:var(--tx2);font-weight:600">${totalProjDays}인·일</div>
+            <div style="font-size:13px;font-family:'Pretendard',sans-serif;color:var(--tx2);font-weight:600">${+totalProjDays.toFixed(1)}인·일</div>
             <div style="font-size:13px;font-family:'Pretendard',sans-serif;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">투입MM ${pctMM(pctSum)}</div>
             ${adjBadge}
             ${kindText(projCnt[proj.id])?`<div style="font-size:13px;font-family:'Pretendard',sans-serif;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">${kindText(projCnt[proj.id])}</div>`:''}
@@ -6548,7 +6547,7 @@ function renderGRM(){
     const segments=projEntries.map(([projId,d])=>{
       const proj=getProj(projId);
       const w=totalWD>0?(d/totalWD*100).toFixed(1):0;
-      return `<div class="grm-seg" title="${proj.name}: ${d}일 (${w}%)" style="width:${w}%;background:${proj.bar}"></div>`;
+      return `<div class="grm-seg" title="${proj.name}: ${+d.toFixed(1)}일 (${w}%)" style="width:${w}%;background:${proj.bar}"></div>`;
     }).join('');
     const freeW=totalWD>0?(freeDays/totalWD*100).toFixed(1):100;
     const freeBar=freeDays>0?`<div class="grm-seg" style="width:${freeW}%;background:#e8eaf0"></div>`:'';
@@ -6619,12 +6618,10 @@ function renderGRM(){
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <div style="font-size:15px;font-weight:700;color:var(--tx)">${person.name}</div>
           <div style="font-size:13px;color:var(--tx3);font-weight:500">${person.role}</div>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap">
-          <div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:700;color:var(--tx)">투입MM ${pctMM(usedPct)}</div>
+          <div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:700;color:var(--tx);white-space:nowrap">투입MM ${pctMM(usedPct)}</div>
           ${adjBadge}
-          ${grpBadges}
         </div>
+        ${grpBadges?`<div style="display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap">${grpBadges}</div>`:''}
       </div>
       <div class="grm-breakdown" style="height:8px;margin-bottom:8px">${segments}${freeBar}</div>
       <div style="display:flex;flex-direction:column;align-items:flex-start;gap:1px">${tags}${emptyMsg}${addProjHtml}</div>
