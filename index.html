@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-1</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-2</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -2530,6 +2530,7 @@ async function loadFull(auth){
   _auth = auth;
   _isAdmin = auth.k === 'admin';
   loadFromSbData(data.main);
+  adjApply(); // #adj= 링크로 받아 둔 입력MM 이 있으면 관리자일 때 넣고 저장
   if(data.avatars?.avatarImgs){ avatarImgs = data.avatars.avatarImgs; renderTable(); }
   applyAccessMode();
   return true;
@@ -6261,7 +6262,21 @@ const COSTS=[['배너',130],['영상',510],['배너 영상화',130],['인터렉�
 const parseMM=s=>Object.fromEntries(String(s||'').split(',').map(x=>x.split(':')).filter(x=>+x[1]>0).map(([k,v])=>[k.trim(),+v]));
 // 이미 열어 둔 탭 주소창에 링크를 붙여 넣으면 페이지를 새로 안 읽어 저장이 안 됐음(12-03 주인님 「목표금액 왜 안떠?」) → 주소 끝이 바뀔 때도 저장하고 새로 읽음
 const mmImport=()=>{ if(!location.hash.startsWith('#mm=')) return false; localStorage.setItem('cd_mm',decodeURIComponent(location.hash.slice(4))); history.replaceState(null,'',location.pathname+location.search); return true; };
-mmImport(); addEventListener('hashchange',()=>{ if(mmImport()) location.reload(); });
+// 회사 GRM 공수 → 입력MM 한 번에 넣기 (12-04 주인님 「내 공수가 입력이 안됬더라구 … grm.nhncorp.com 여기서 볼수있거든」「3월부터 계산하면될듯」)
+// 링크 = 주소 끝 #adj=사람id|YYYY-MM:프로젝트id=%,프로젝트id=%|YYYY-MM:… — 관리자 브라우저에서 한 번 열면 관리자 데이터를 받은 뒤 그 사람의 적힌 달 입력MM 을 통째로 바꾸고 저장 (다른 사람·적히지 않은 달은 그대로)
+// 로그인 전이면 들고 있다가 관리자로 들어올 때 넣음 (loadFull → adjApply). ponytail: GRM 은 사내 로그인이라 이 페이지가 직접 못 읽음 — 링크는 크링이 엣지로 GRM 을 읽어 만들어 드림
+const parseAdj=s=>{ const [pid,...ms]=String(s||'').split('|'); return {pid, months:Object.fromEntries(ms.map(mo=>{ const [ym,list]=mo.split(':'); return [ym,Object.fromEntries((list||'').split(',').map(x=>x.split('=')).filter(x=>x[0]&&isFinite(+x[1])&&x[1]!=='').map(([pj,v])=>[pj,+v]))]; }).filter(([ym])=>/^\d{4}-\d{2}$/.test(ym)))}; };
+console.assert(JSON.stringify(parseAdj('g1|2026-03:royal=10,oshi=20|2026-04:|bad:x=1'))==='{"pid":"g1","months":{"2026-03":{"royal":10,"oshi":20},"2026-04":{}}}', 'parseAdj');
+const adjImport=()=>{ if(!location.hash.startsWith('#adj=')) return false; localStorage.setItem('cd_adj',decodeURIComponent(location.hash.slice(5))); history.replaceState(null,'',location.pathname+location.search); return true; };
+function adjApply(){
+  const s=localStorage.getItem('cd_adj'); if(!s||!_isAdmin) return;
+  const {pid,months}=parseAdj(s); localStorage.removeItem('cd_adj');
+  if(!pid||!getPeople().some(p=>p.id===pid)) return;
+  Object.entries(months).forEach(([ym,o])=>{ (grmAdj[ym]=grmAdj[ym]||{})[pid]=o; });
+  fbPush(); if(curSubTab===1) renderGRM();
+  showToast(`${getPeople().find(p=>p.id===pid).name} 입력MM ${Object.keys(months).length}달 넣었어요`);
+}
+mmImport(); adjImport(); addEventListener('hashchange',()=>{ if(mmImport()||adjImport()) location.reload(); });
 const MM_RATE=parseMM(localStorage.getItem('cd_mm'));
 const mmRate=pid=>MM_RATE[pid]||0;
 const taskOf=r=>(/tasks\/(\d{10,})/.exec(r.text||'')||[])[1]||'';   // 메모 속 두레이 업무 주소의 id (없으면 '')
