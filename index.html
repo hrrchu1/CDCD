@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-11</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-12</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -3725,9 +3725,7 @@ function renderStatsMonth(schedCount, workDays, leaveDays, leaveCount, rows, M2b
       </div>
     </div>
     ${projTbl}
-    ${qtyTotals(pf=>monthKindQty(CY,CM,null,pf),projMMOf(CY,CM),wbMonth(CY,CM).cost)}
-    ${topProjTable('월간 TOP 프로젝트',projMMOf(CY,CM),id=>monthKindQty(CY,CM,null,r=>r.projectId===id))}
-    <table style="${T_TABLE}">
+    ${uTitle(`${CY}년 ${CM+1}월 팀원별 제작물`)}<table style="${T_TABLE}">
       <thead><tr style="${T_HEAD}">${tTh('순위',true)}${tTh('팀원')}${TBL_KINDS.map(k=>tTh(k)).join('')}</tr></thead>
       <tbody>
         ${[...rows].sort((a,b)=>kindSum(b.cnt)-kindSum(a.cnt)).map(({p,cnt},i)=>`<tr style="${T_ROW}">${tTd(kindSum(cnt)>0?i+1:'-',true)}${tTd(personCell(p))}${cnt.map((n,k)=>tTd(n?n+tblUnit(k):'-')).join('')}</tr>`).join('')}
@@ -3737,12 +3735,11 @@ function renderStatsMonth(schedCount, workDays, leaveDays, leaveCount, rows, M2b
 const personCell=p=>`<span style="display:inline-flex;align-items:center;gap:6px">${avChip(p.id,p.name)}${p.name}</span>`;
 
 function renderStatsYear(people, M2b){
-  const months = Array.from({length:12},(_,i)=>({y:CY,m:i}));
+  // 연간은 전부 3월부터 — 매출 대시보드와 같음 (ponytail: 해가 바뀌어 1월부터 봐야 하면 length:12 · i)
+  const months = Array.from({length:10},(_,i)=>({y:CY,m:i+2})), YM=months;
 
   // 연간 요약 계산
   let yearWorkDays=0, yearLeaveDays=0;
-  const byMonth=months.map(({y,m})=>monthKindQty(y,m)); // 달마다 5칸 TBL_KINDS
-  const yearSchedCount=TBL_KINDS.map((_,k)=>byMonth.reduce((s,c)=>s+c[k],0));
   months.forEach(({y,m})=>{
     const wds=getWeekdays(y,m);
     yearWorkDays += getWorkingDays(y,m);
@@ -3751,9 +3748,6 @@ function renderStatsYear(people, M2b){
     }));
   });
 
-  // TOP 프로젝트 (연간) = 달마다 projMMOf 를 더함 — 월간과 같은 표(topProjTable)
-  const yearMM={};
-  months.forEach(({y,m})=>Object.entries(projMMOf(y,m)).forEach(([id,[r,a]])=>{ const x=yearMM[id]=yearMM[id]||[0,0]; x[0]+=r; x[1]+=a; }));
 
   return `
     <div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap">
@@ -3762,17 +3756,9 @@ function renderStatsYear(people, M2b){
         <span style="font-size:13px;color:var(--tx3)">총 영업일</span>
       </div>
     </div>
-    ${wbYearTable()}
-    ${kindYearTable('웹보드',true)}${kindYearTable('비웹보드',false)}
-    ${topProjTable('연간 TOP 프로젝트',yearMM,id=>months.map(({y,m})=>monthKindQty(y,m,null,r=>r.projectId===id)).reduce((a,c)=>a.map((n,k)=>n+c[k]),[0,0,0,0,0]))}
-    <div style="overflow-x:auto;margin-bottom:20px"><table style="${T_TABLE}">
-    <thead><tr style="${T_HEAD}">${tTh('종류',true)}${M2b.map(m=>tTh(m)).join('')}${tTh('합계')}</tr></thead>
-    <tbody>
-      ${TBL_KINDS.map((t,k)=>`<tr style="${T_ROW}">${tTd(t,true)}${byMonth.map(c=>tTd(c[k]||'-')).join('')}${tTd(yearSchedCount[k]?yearSchedCount[k]+tblUnit(k):'-',false,true)}</tr>`).join('')}
-    </tbody>
-  </table></div>
-    <div style="overflow-x:auto"><table style="${T_TABLE}">
-    <thead><tr style="${T_HEAD}">${tTh('순위',true)}${tTh('팀원')}${M2b.map(m=>tTh(m)).join('')}${tTh('합계')}</tr></thead>
+    ${_isAdmin?U_NOTE:''}${monthGroupTable(`${CY}년 웹보드 월별`,true,YM)}${monthGroupTable(`${CY}년 비웹보드 월별`,false,YM)}${projTable(`${CY}년 프로젝트별 공수`,YM)}
+    ${uTitle(`${CY}년 팀원별 제작물`)}<div style="overflow-x:auto"><table style="${T_TABLE}">
+    <thead><tr style="${T_HEAD}">${tTh('순위',true)}${tTh('팀원')}${M2b.slice(2).map(m=>tTh(m)).join('')}${tTh('합계')}</tr></thead>
     <tbody>
       ${people.map(p=>{
           const pm = months.map(({y,m})=>kindSum(monthKindQty(y,m,p.id))); // 달마다 다섯 칸 합
@@ -6248,28 +6234,57 @@ const DIV='border-left:2px solid var(--tx3);';
 const tTh=(h,first,bg='')=>`<th style="${bg}text-align:left;padding:8px ${first?'14px 8px 10px':'10px'};font-size:13px;color:var(--tx3);font-weight:600;white-space:nowrap">${h}</th>`;
 // sum = 합계 칸(세로 합계 열)도 라임
 const tTd=(v,first,sum,bg='')=>`<td style="${bg}padding:9px ${first?'14px 9px 10px':'10px'};text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;white-space:nowrap;${sum?`background:var(--key);color:#171717${v==='-'?'99':''}`:`color:${v==='-'?'var(--tx3)':'var(--tx)'}`}">${v}</td>`;
-// 칸 = 제작물 · 소재 종류(그대로) · 실 제작비 · 입력MM (12-04 주인님 「월간 통계에 제작물/ 소재 종류 (기존 유지) / 실제작비 / 입력MM 으로 나오면 될듯 연간 통계도 똑같이」)
-// mm = projMMOf 꼴({프로젝트id:[투입%, 입력%]}) · cost = 웹보드 실 제작비. 금액은 웹보드 줄에만·관리자만 (12-03 「비웹보드는 금액계산 하지마 합계금액도」)
-const adjSplit=mm=>{ const adj=[0,0]; Object.entries(mm||{}).forEach(([id,[,a]])=>{ if(PROJECTS.some(p=>p.id===id)) adj[isWbProj(id)?0:1]+=a; }); return adj; };
-const kindHead=first=>`<thead><tr style="${T_HEAD}">${tTh(first,true)}${TBL_KINDS.map(k=>tTh(k)).join('')}${_isAdmin?tTh('실 제작비'):''}${tTh('입력MM',0,SAME_BG)}</tr></thead>`;
-const kindRow=(t,c,sum,cst,a)=>`<tr style="${sum?T_SUM:T_ROW}">${tTd(t,true)}${c.map((n,k)=>tTd(n?n+tblUnit(k):'-')).join('')}${_isAdmin?tTd(cst==null?'':manwon(cst)):''}${tTd(pctMM(a),0,0,SAME_BG)}</tr>`;
-function qtyTotals(q,mm,cost){
-  const adj=adjSplit(mm);
-  return `<table style="${T_TABLE};margin-bottom:20px">${kindHead('제작물')}
-      <tbody>${kindRow('웹보드',q(isWebboard),0,cost,adj[0])}${kindRow('비웹보드',q(r=>!isWebboard(r)),0,null,adj[1])}${kindRow('합계',q(),true,null,adj[0]+adj[1])}</tbody>
-    </table>`;
+// ── 표 한 벌 (12-04 주인님 「표들을 통일하라고 몇번말해 … 전부 통일좀 하라고」) ──
+// GRM 프로젝트별·사람별 맨 위 표, 통계 월간, 통계 연간이 모두 이 표 하나로 그림 — 칸 · 이름 · 순서 · 너비 · 소계/합계 줄이 전부 같음
+// 칸 = 첫 칸 · 소재 종류 5칸 · 외주 환산비 ┃ 투입MM · 입력MM · 내부 비용 · 차액 · 판정 (금액 4칸은 관리자만, 값은 웹보드 줄에만 — 12-03 「비웹보드는 금액계산 하지마」)
+// 이름 = 주인님 엑셀 머리글(12-04): 실 제작비 → 외주 환산비 · 입력MM 환산제작비 → 내부 비용 · 차액 = 외주 환산비 − 내부 비용(더 벌면 빨강·못 벌면 파랑) · 판정 = 이득/손실
+// 줄 r = {label, cnt:5칸, q:외주 환산비 수량(COSTS 순서)|null, real:투입%, adj:입력%, goal:내부 비용(만원)|null, type:''|'sub'(소계=뒤집은 띠)|'sum'(합계=라임)}
+const U_NOTE=`<div style="font-size:13px;color:var(--tx3);margin-bottom:6px">입력MM = 직급별 합 · 내부 비용 = 직급 MM×단가 합 · 외주 환산비 = Σ(수량×단가) · 차액 = 외주 환산비 − 내부 비용 · 판정 = +이득 / −손실</div>`;
+const uTitle=t=>`<div style="font-size:14px;font-weight:700;color:var(--tx2);margin-bottom:6px">${t}</div>`;
+const projCell=p=>`<span style="display:inline-flex;align-items:center;gap:8px"><span style="width:8px;height:8px;border-radius:2px;background:${p.bar};display:inline-block"></span>${p.name}</span>`;
+const U_SUB='background:var(--acc);--tx:var(--bg);--tx2:var(--bg);--tx3:color-mix(in srgb,var(--bg) 55%,transparent)';
+function uTable(title,first,rows){
+  const has=Object.keys(MM_RATE).length>0, W='width:78px;', WM='width:110px;';
+  const head=[[first,'width:130px;'],...TBL_KINDS.map(k=>[k,W]),...(_isAdmin?[['외주 환산비',WM]]:[]),['투입MM',DIV+W],['입력MM',SAME_BG+W],...(_isAdmin?[['내부 비용',SAME_BG+WM],['차액',WM],['판정',W]]:[])];
+  const tr=r=>{
+    const cost=r.q?costSum(r.q):null, na=r.goal!=null&&!has, d=cost!=null&&r.goal!=null&&has?Math.round(cost-r.goal):null;
+    const pm=v=>d?`<span style="color:${d>0?'#F04452':'#3182F6'}">${v}</span>`:v;
+    const money=!_isAdmin?['','']:[
+      tTd(cost==null?'':`<span title="${COSTS.map(([n,p],i)=>r.q[i]?`${n} ${r.q[i]} × ${p}만`:'').filter(Boolean).join(' + ')}">${manwon(cost)}</span>`),
+      tTd(r.goal==null?'':na?'-':manwon(Math.round(r.goal)),0,0,SAME_BG)+tTd(na?'-':d==null?'':pm((d>0?'+':d<0?'-':'')+manwon(Math.abs(d))))+tTd(na?'-':d==null?'':pm(d>0?'이득':d<0?'손실':'-'))];
+    return `<tr style="${r.type==='sum'?T_SUM:r.type==='sub'?U_SUB:T_ROW}">${tTd(r.label,true)}${r.cnt.map((n,k)=>tTd(n?n+tblUnit(k):'-')).join('')}${money[0]}${tTd(pctMM(r.real),0,0,DIV)}${tTd(pctMM(r.adj),0,0,SAME_BG)}${money[1]}</tr>`;
+  };
+  return `${uTitle(title)}<div style="overflow-x:auto;margin-bottom:20px"><table style="${T_TABLE}">
+      <thead><tr style="${T_HEAD}">${head.map(([h,st],i)=>tTh(h,i===0,st)).join('')}</tr></thead>
+      <tbody>${rows.map(tr).join('')}</tbody></table></div>`;
 }
-// 연간 = 웹보드 · 비웹보드 표 따로, 달마다 한 줄 + 합계 · 칸은 월간과 같음 (12-04 주인님 「연간도 월간이랑 똑같은 표로 해줘 웹보드 연월 / 제작물종류들 / 실제작비 / 입력 MM · 비웹보드 …」)
-// 비웹보드 실 제작비 칸은 비움 (12-03 「비웹보드는 금액계산 하지마」 그대로)
-function kindYearTable(label,wb){
-  const t={c:[0,0,0,0,0],cost:0,a:0};
-  const rows=Array.from({length:12},(_,m)=>{
-    const c=monthKindQty(CY,m,null,r=>isWebboard(r)===wb), cost=wb?wbMonth(CY,m).cost:null, a=adjSplit(projMMOf(CY,m))[wb?0:1];
-    c.forEach((n,k)=>t.c[k]+=n); t.cost+=cost||0; t.a+=a;
-    return kindRow(`${CY}.${String(m+1).padStart(2,'0')}`,c,0,cost,a);
-  }).join('');
-  return `<div style="font-size:14px;font-weight:700;color:var(--tx2);margin-bottom:6px">${label}</div>
-    <table style="${T_TABLE};margin-bottom:20px">${kindHead('연월')}<tbody>${rows}${kindRow('합계',t.c,true,wb?t.cost:null,t.a)}</tbody></table>`;
+// 프로젝트별 공수 = 웹보드 프로젝트들 · 웹보드 소계 · 비웹보드 프로젝트들 · 비웹보드 소계 · 합계. months = [{y,m}…] (한 달이면 월간, 여러 달이면 연간)
+function projTable(title,months){
+  const mm={}, q=[0,0,0,0,0];
+  months.forEach(({y,m})=>{ Object.entries(projMMOf(y,m)).forEach(([id,v])=>{ const x=mm[id]=mm[id]||[0,0,0]; v.forEach((n,i)=>x[i]+=n); }); wbCostQty(y,m).forEach((n,i)=>q[i]+=n); });
+  const z=()=>[0,0,0,0,0], rows=[], tot={label:'합계',type:'sum',cnt:z(),real:0,adj:0,goal:null,q:null};
+  [['웹보드',true],['비웹보드',false]].forEach(([g,wb])=>{
+    const ps=PROJECTS.filter(p=>mm[p.id]&&isWbProj(p.id)===wb); if(!ps.length) return;
+    const sub={label:g+' 소계',type:'sub',cnt:z(),real:0,adj:0,goal:wb?0:null,q:wb?q:null};
+    ps.forEach(p=>{
+      const [real,adj,goal]=mm[p.id], cnt=months.reduce((a,{y,m})=>monthKindQty(y,m,null,r=>r.projectId===p.id).map((n,k)=>a[k]+n),z());
+      rows.push({label:projCell(p),cnt,real,adj,goal:wb?goal:null,q:null});
+      [sub,tot].forEach(t=>{ cnt.forEach((n,k)=>t.cnt[k]+=n); t.real+=real; t.adj+=adj; }); if(wb) sub.goal+=goal;
+    });
+    rows.push(sub);
+  });
+  return rows.length ? uTable(title,'프로젝트',[...rows,tot]) : '';
+}
+// 연간 웹보드 / 비웹보드 = 달마다 한 줄 + 합계 (12-04 주인님 「연간도 월간이랑 똑같은 표로 … 웹보드 연월 / 제작물종류들 / 실제작비 / 입력 MM · 비웹보드 …」)
+function monthGroupTable(title,wb,months){
+  const tot={label:'합계',type:'sum',cnt:[0,0,0,0,0],real:0,adj:0,goal:wb?0:null,q:wb?[0,0,0,0,0]:null};
+  const rows=months.map(({y,m})=>{
+    let real=0, adj=0, goal=0; Object.entries(projMMOf(y,m)).forEach(([id,[a,b,c]])=>{ if(PROJECTS.some(p=>p.id===id)&&isWbProj(id)===wb){ real+=a; adj+=b; goal+=c; } });
+    const cnt=monthKindQty(y,m,null,r=>isWebboard(r)===wb), q=wb?wbCostQty(y,m):null;
+    cnt.forEach((n,k)=>tot.cnt[k]+=n); tot.real+=real; tot.adj+=adj; if(wb){ tot.goal+=goal; q.forEach((n,i)=>tot.q[i]+=n); }
+    return {label:`${y}.${String(m+1).padStart(2,'0')}`,cnt,real,adj,goal:wb?goal:null,q};
+  });
+  return uTable(title,'연월',[...rows,tot]);
 }
 // 임의 비용 단가(만원, 1set) — 12-03 주인님 마지막 표: 영상 510 · 배너 영상화 130 · 배너 130 · 배너+영상화 세트 200 · 인터렉티브(= 플레이어블) 150. 기타는 값 없음 → 안 셈
 const COSTS=[['배너',130],['영상',510],['배너 영상화',130],['인터렉티브',150],['배너+영상화 세트',200]];
@@ -6341,24 +6356,12 @@ function projPersonDaysOf(y,m){
   tasks.forEach(t=>(ranges[t.id]||[]).forEach(r=>{ if(!r.projectId) return; const n=w.filter(({ds})=>dn(ds)>=dn(r.start)&&dn(ds)<=dn(r.end)).length; if(n){ const d=o[r.projectId]=o[r.projectId]||{}; d[t.personId]=(d[t.personId]||0)+n; } }));
   return o;
 }
-// 그 달 프로젝트별 [투입MM %, 입력MM %] — 맨 위 공수 요약표(realPct · adjPct)와 같은 셈. 입력MM 만 적은 프로젝트도 들어감
+// 그 달 프로젝트별 [투입MM %, 입력MM %, 내부 비용 만원] — 표 한 벌(projTable · monthGroupTable)이 씀. 입력MM 만 적은 프로젝트도 들어감
 function projMMOf(y,m){
   const wd=getWorkingDays(y,m), ppd=projPersonDaysOf(y,m), pct=d=>wd>0?Math.round(d/wd*100):0, a=grmAdj?.[ymOf(y,m)]||{}, o={};
-  Object.entries(ppd).forEach(([pj,pd])=>Object.values(pd).forEach(d=>{ const x=o[pj]=o[pj]||[0,0]; x[0]+=pct(d); x[1]+=pct(d); }));
-  getPeople().forEach(p=>Object.entries(a[p.id]||{}).forEach(([pj,v])=>{ if(v!=null){ const x=o[pj]=o[pj]||[0,0]; x[1]+=v-pct(ppd[pj]?.[p.id]||0); } }));
+  Object.entries(ppd).forEach(([pj,pd])=>Object.entries(pd).forEach(([pid,d])=>{ const x=o[pj]=o[pj]||[0,0,0]; x[0]+=pct(d); x[1]+=pct(d); x[2]+=pct(d)/100*mmRate(pid); }));
+  getPeople().forEach(p=>Object.entries(a[p.id]||{}).forEach(([pj,v])=>{ if(v!=null){ const x=o[pj]=o[pj]||[0,0,0], dl=v-pct(ppd[pj]?.[p.id]||0); x[1]+=dl; x[2]+=dl/100*mmRate(p.id); } }));
   return o;
-}
-// TOP 프로젝트 = 공수가 있는 프로젝트 전부(일정 막대 또는 입력MM), 입력MM 큰 순 · 칸은 맨 위 공수 요약표 결(소재 종류 5칸 ㅣ 투입MM · 입력MM)
-// (12-03 주인님 「월간 Top프로젝트는 공수 입력한 모든 프로젝트가 다 나와야해」「통계 연간 보기도 마찬가지로 다른 탭들의 표를 참고해서」 — 그 전엔 일수 많은 3개 카드). mm = projMMOf 꼴, cntOf(id) = 5칸 수량
-function topProjTable(title,mm,cntOf){
-  const list=Object.entries(mm).map(([id,[real,adj]])=>({p:PROJECTS.find(p=>p.id===id),real,adj})).filter(x=>x.p).sort((a,b)=>b.adj-a.adj||b.real-a.real);
-  if(!list.length) return '';
-  const projCell=p=>`<span style="display:inline-flex;align-items:center;gap:8px"><span style="width:8px;height:8px;border-radius:2px;background:${p.bar};display:inline-block"></span>${p.name}</span>`;
-  return `<div style="font-size:14px;font-weight:700;color:var(--tx2);margin-bottom:6px">${title}</div>
-    <div style="overflow-x:auto;margin-bottom:20px"><table style="${T_TABLE}">
-      <thead><tr style="${T_HEAD}">${tTh('순위',true)}${tTh('프로젝트')}${TBL_KINDS.map(k=>tTh(k)).join('')}${tTh('투입MM',0,DIV)}${tTh('입력MM',0,SAME_BG)}</tr></thead>
-      <tbody>${list.map(({p,real,adj},i)=>`<tr style="${T_ROW}">${tTd(i+1,true)}${tTd(projCell(p))}${cntOf(p.id).map((n,k)=>tTd(n?n+tblUnit(k):'-')).join('')}${tTd(pctMM(real),0,0,DIV)}${tTd(pctMM(adj),0,0,SAME_BG)}</tr>`).join('')}</tbody>
-    </table></div>`;
 }
 // 그 달 웹보드 합계 = 맨 위 표 웹보드 소계 줄과 같은 셈: real = 투입MM(%) · adj = 입력MM(%) · goal = 환산제작비 · cost = 청구 금액(실 제작비) · q = 그 금액에 든 수량(COSTS 순서)
 function wbMonth(y,m){
@@ -6379,26 +6382,10 @@ console.assert(dashQty([3,2,1,0,2])==='이미지 5 · 이미지영상 3 · 영�
 function wbDashRows(){
   const START=2, t={real:0,adj:0,cost:0,q:[0,0,0,0,0]};
   const row=(label,x)=>[label,pctMM(x.real),pctMM(x.adj),dashQty(x.q),manwon(x.cost)];
-  const rows=[['연월','투입MM','입력MM','실제작 수량 set','실 제작비']];
+  const rows=[['연월','투입MM','입력MM','실제작 수량 set','외주 환산비']];
   for(let m=START;m<12;m++){ const x=wbMonth(CY,m); ['real','adj','cost'].forEach(k=>t[k]+=x[k]); x.q.forEach((n,i)=>t.q[i]+=n); rows.push(row(`${CY}.${String(m+1).padStart(2,'0')}`,x)); }
   rows.push(row('합계',t));
   return rows;
-}
-// 통계 › 연간 맨 위: 웹보드 달별 입력공수 · 목표금액 · 제작비 총액 · +금액 (관리자만 — 12-03 주인님 「4월부터 보정공수 / 목표금액 / 제작비 총액 / +금액 이렇게 표만들어줘」「표어딨어」)
-// ponytail: 3월부터로 고정(12-03 주인님 「3월부터 12월까지 금액표 다시만들어줘」) — 해가 바뀌어 1월부터 봐야 하면 START 를 0 으로
-// 칸 이름 = 주인님 엑셀 머리글 (12-04 「이렇게 바꾸자」 캡처): 입력MM → 입력MM 계 · 입력MM 환산제작비 → 내부 비용 · 실 제작비 → 외주 환산비 · 차액(외주 환산비 − 내부 비용) · 판정(+ 이득 / − 손실)
-function wbYearTable(){
-  if(!_isAdmin) return '';
-  const START=2, has=Object.keys(MM_RATE).length>0, sign=d=>(d>0?'+':d<0?'-':'')+manwon(Math.abs(d));
-  const diffTd=(d,v=sign(d))=>!has||(v==='')?tTd('-'):`<td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;white-space:nowrap;color:${d>0?'#F04452':d<0?'#3182F6':'var(--tx)'}">${v}</td>`, judge=d=>d>0?'이득':d<0?'손실':'';
-  let tA=0, tG=0, tC=0, rows='';
-  for(let m=START;m<12;m++){ const {adj,goal,cost}=wbMonth(CY,m); tA+=adj; tG+=goal; tC+=cost; rows+=`<tr style="${T_ROW}">${tTd(`${CY}.${String(m+1).padStart(2,'0')}`,true)}${tTd(pctMM(adj),0,0,SAME_BG)}${tTd(has?manwon(goal):'-',0,0,SAME_BG)}${tTd(manwon(cost))}${diffTd(cost-goal)}${diffTd(cost-goal,judge(cost-goal))}</tr>`; }
-  // 표 위 산식 한 줄 = 주인님 엑셀 설명 줄 그대로 (12-04 「표 위에 상세 설명 작게 넣어줄래용」)
-  return `<div style="font-size:13px;color:var(--tx3);margin-bottom:6px">입력MM 계 = 직급별 합 · 내부 비용 = 직급 MM×단가 합 · 외주 환산비 = Σ(수량×단가) · 차액 = 외주 환산비 − 내부 비용 · 판정 = +이득 / −손실</div>
-    <table style="${T_TABLE};margin-bottom:20px">
-      <thead><tr style="${T_HEAD}">${tTh('연월',true)}${['입력MM 계','내부 비용','외주 환산비','차액','판정'].map((h,i)=>tTh(h,0,i<2?SAME_BG:'')).join('')}</tr></thead>
-      <tbody>${rows}<tr style="${T_SUM}">${tTd('합계',true)}${tTd(pctMM(tA),0,0,SAME_BG)}${tTd(has?manwon(tG):'-',0,0,SAME_BG)}${tTd(manwon(tC))}${tTd(has?sign(tC-tG):'-')}${tTd(has&&judge(tC-tG)||'-')}</tr></tbody>
-    </table>`;
 }
 function renderGRM(){
   const wds=getWeekdays(CY,CM);
@@ -6413,7 +6400,6 @@ function renderGRM(){
   // 소재 수량 = 이번 달에 걸친 일정 건수 (통계 뷰의 사람별 수량과 같은 기준)
   const projCnt={}, personCnt={}, projTbl={}; // projCnt[프로젝트] = [이미지, 영상, 플레이어블, 기타] · personCnt[사람] = [웹보드 4칸, 비웹보드 4칸] · projTbl[프로젝트] = 맨 위 표 5칸(TBL_KINDS)
   const mS=dn(wds[0].ds), mE=dn(wds[wds.length-1].ds);
-  const wbCostQ=wbCostQty(CY,CM); // 웹보드 제작비용 수량 (COSTS 순서, 세트까지 묶음)
 
   tasks.forEach(task=>{
     const pid=task.personId;
@@ -6447,72 +6433,7 @@ function renderGRM(){
   // 실제 일정은 없지만 보정공수만 입력된 프로젝트도 표에는 포함
   const adjOnlyProjs = PROJECTS.filter(p=>!activeProjs.some(a=>a.id===p.id) && getProjAdj(p.id)!=null);
   const tableProjs = [...activeProjs, ...adjOnlyProjs];
-  // 실공수 = 영업일 대비 팀원별 공수%의 합 (카드 배지와 동일 계산)
-  const realPct = pj => Object.entries(projPersonDays[pj.id]||{})
-    .reduce((s,[,d])=>s+(totalWD>0?Math.round(d/totalWD*100):0),0);
-
-  // ── 월간 프로젝트 요약표 (두 뷰 공통, 맨 위) ──
-  let tblRows='', sumReal=0, sumAdj=0;
-  const sumCnt=[0,0,0,0,0];
-  const qtds=c=>c.map((n,k)=>`<td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:${n?'var(--tx)':'var(--tx3)'}">${n?n+(k===4?'건':'종'):'-'}</td>`).join('');
-  // 화면 이름은 「입력공수」 (12-03 주인님 「보정공수를 입력공수라고 명칭 바꿔주라」 — 표 머리글·카드 이름표·배지·안내 글. 코드 이름 adj·grmAdj 와 아래 주석의 「보정」 은 그대로)
-  // 보정공수 = 사람별로 보정을 적었으면 그 값, 안 적었으면 그 사람 실공수 그대로 → 아무것도 안 적은 달은 실공수와 같음 (12-03 주인님 「실공수는 보정공수랑 같아야해!」). 표시도 실공수처럼 소수점
-  const adjPct=pj=>getPeople().reduce((s,p)=>{ const v=getAdj(p.id,pj.id), d=projPersonDays[pj.id]?.[p.id]||0; return v==null?s:s+v-(totalWD>0?Math.round(d/totalWD*100):0); },realPct(pj));
-  // 웹보드 → 비웹보드 순으로 묶고, 묶음마다 소계 줄 (12-02 주인님 「작업자별 프로젝트 별로도 웹보드 비웹보드 나눠서」)
-  // 임의 비용 칸은 관리자에게만 (12-03 주인님). ponytail: 화면에서만 가림 — 단가는 페이지 소스에 그대로 있음. 진짜로 숨기려면 단가를 cdcd_secrets 로
-  // 칸 자리 = 프로젝트 · 소재 종류 5칸 · 청구 금액 ㅣ 투입MM · 입력MM · 환산제작비 (12-03 주인님 「프로젝트/ 소재 종류 / 청구 금액 ㅣ 투입mm / 입력mm / 환산제작비 이렇게 나누자」) — 두 묶음 사이 = 굵은 세로줄 DIV
-  // 소계 줄 = 뒤집은 띠(밝은 화면 검정·어두운 화면 흰색), 합계 = 라임 (12-03 주인님 「웹보드소계와 비웹보드 소계 눈에 더 잘띄게」)
-  const numTd=(v,bg='')=>`<td style="${bg}padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx);white-space:nowrap">${v}</td>`;
-  // 청구 금액(옛 이름 제작비 총액 → 실제작비) = 세트 단가 × 수량, 관리자만. 칸에 마우스를 올리면 내역
-  const costTd=c=>!_isAdmin?'':c==null?numTd(''):`<td title="${COSTS.map(([n,p],i)=>c[i]?`${n} ${c[i]} × ${p}만`:'').filter(Boolean).join(' + ')}" style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--tx);white-space:nowrap">${manwon(costSum(c))}</td>`;
-  // 목표금액(화면 이름 「환산제작비」 — 12-03 주인님 「목표 금액이 아니라 공수를 제작비로 환산하면 나오는 금액」, 제작비 총액은 「실제작비」) = 실공수를 토대로 벌어야 하는 돈 = 사람별 실공수 × 그 사람 월 단가 (12-03 주인님 「제작비 총액 앞에 … 이걸 목표금액이라고하자」). 관리자만 · 단가(cd_mm)가 없는 브라우저에선 「-」
-  // 기입MM 기준 (adjPct 와 같은 셈 — 사람별로 적은 값이 있으면 그 값, 없으면 투입MM) — 12-03 주인님이 이름을 「기입MM 환산제작비」 로
-  const goalOf=pj=>getPeople().reduce((a,p)=>{ const v=getAdj(p.id,pj.id), d=projPersonDays[pj.id]?.[p.id]||0; return v==null?a:a+(v-(totalWD>0?Math.round(d/totalWD*100):0))/100*mmRate(p.id); },
-    Object.entries(projPersonDays[pj.id]||{}).reduce((a,[pid,d])=>a+(totalWD>0?Math.round(d/totalWD*100):0)/100*mmRate(pid),0));
-  // 금액(목표금액·제작비 총액)은 웹보드에만 — 비웹보드 줄·비웹보드 소계·합계 줄은 빈칸 (12-03 주인님 「비웹보드는 금액계산 하지마 합계금액도 금액 계산하지마」). g = null 이면 빈칸
-  // 환산제작비 옆 괄호 = 청구 금액 − 환산제작비 — 더 벌면 빨강 · 못 벌면 파랑 (12-03 주인님 「(+6816만원) 플러스 된금액은 환산제작비 옆에 붙이자」 — 그 전엔 청구 금액 옆). 단가가 있는 브라우저 · 청구 금액이 있는 줄(웹보드 소계)에만
-  const goalTd=(g,c)=>{ if(!_isAdmin) return ''; const d=c&&g!=null&&Object.keys(MM_RATE).length?Math.round(costSum(c)-g):0;
-    return numTd(g==null?'':manwon(Math.round(g))+(d?` <span style="color:${d>0?'#F04452':'#3182F6'}">(${d>0?'+':'-'}${manwon(Math.abs(d))})</span>`:''),SAME_BG); };
-  const sumTr=(label,real,adj,goal,cnt,top,cost)=>`<tr style="${top?'border-top:2px solid var(--bd);background:var(--key);--tx:#171717;--tx2:#171717;--tx3:#17171799':'background:var(--acc);--tx:var(--bg);--tx2:var(--bg);--tx3:color-mix(in srgb,var(--bg) 55%,transparent)'}">
-          <td style="padding:9px 14px 9px 10px;font-size:15px;font-weight:700;color:var(--tx2);white-space:nowrap">${label}</td>
-          ${qtds(cnt)}
-          ${costTd(cost||null)}${numTd(pctMM(real),DIV)}${numTd(pctMM(adj),SAME_BG)}${goalTd(goal,cost||null)}
-        </tr>`;
-  [['웹보드',true],['비웹보드',false]].forEach(([gLabel,wb])=>{
-   const gp=tableProjs.filter(p=>isWbProj(p.id)===wb);
-   if(!gp.length) return;
-   let gReal=0, gAdj=0, gGoal=0; const gCnt=[0,0,0,0,0];
-   gp.forEach(p=>{
-    const rp=realPct(p), ap=adjPct(p), gl=goalOf(p), cnt=projTbl[p.id]||[0,0,0,0,0];
-    gReal+=rp; gAdj+=ap; gGoal+=gl; cnt.forEach((n,k)=>gCnt[k]+=n);
-    tblRows+=`<tr style="border-bottom:1px solid var(--bd)">
-      <td style="padding:9px 14px 9px 10px">
-        <div style="display:flex;align-items:center;gap:8px">
-          <span style="width:8px;height:8px;border-radius:2px;background:${p.bar};flex-shrink:0;display:inline-block"></span>
-          <span style="font-size:15px;font-weight:600;color:var(--tx);white-space:nowrap">${p.name}</span>
-        </div>
-      </td>
-      ${qtds(cnt)}
-      ${costTd(null)}${numTd(pctMM(rp),DIV)}${numTd(pctMM(ap),SAME_BG)}${goalTd(wb?gl:null)}
-    </tr>`;
-   });
-   tblRows+=sumTr(gLabel+' 소계',gReal,gAdj,wb?gGoal:null,gCnt,false,wb&&wbCostQ);
-   sumReal+=gReal; sumAdj+=gAdj; gCnt.forEach((n,k)=>sumCnt[k]+=n);
-  });
-  // 아래 있던 「웹보드 임의 비용」 내역 표는 뺌 (12-03 주인님 「이건빼줘」) — 내역은 웹보드 소계 제작비 총액 칸에 마우스를 올리면 나옴
-  const tableHtml = tableProjs.length ? `<div style="margin-bottom:16px;overflow-x:auto">
-    <div style="font-size:14px;font-weight:700;color:var(--tx2);margin-bottom:6px">${CY}년 ${M[CM]} 프로젝트별 공수</div>
-    <table style="width:auto;min-width:0;max-width:100%;border-collapse:collapse">
-      <thead><tr style="border-bottom:2px solid var(--bd)">
-        <th style="text-align:left;padding:8px 14px 8px 10px;font-size:13px;color:var(--tx3);font-weight:600;white-space:nowrap">프로젝트</th>
-        ${[...TBL_KINDS.map(k=>[k,'width:78px;']),...(_isAdmin?[['실 제작비','']]:[]),['투입MM',DIV+'width:78px;'],['입력MM',SAME_BG+'width:78px;'],...(_isAdmin?[['입력MM 환산제작비',SAME_BG]]:[])]
-          .map(([k,st])=>`<th style="${st}text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);font-weight:600;white-space:nowrap">${k}</th>`).join('')}
-      </tr></thead>
-      <tbody>${tblRows}
-        ${sumTr('합계',sumReal,sumAdj,null,sumCnt,true)}
-      </tbody>
-    </table>
-  </div>` : '';
+  const tableHtml = tableProjs.length ? (_isAdmin?U_NOTE:'')+projTable(`${CY}년 ${M[CM]} 프로젝트별 공수`,[{y:CY,m:CM}]) : '';
 
   if(_grmView==='stats'){
     // ── 통계 뷰 (리뷰 탭에서 옮김, 12-02) ── 월간엔 위 「프로젝트별 공수」 표도 (12-04 주인님 「이게 그냥 통계탭의 월간에 나와야할듯」)
