@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-15</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-16</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -3757,7 +3757,7 @@ function renderStatsYear(people, M2b){
         <span style="font-size:13px;color:var(--tx3)">총 영업일</span>
       </div>
     </div>
-    ${monthGroupTable(`${CY}년 웹보드 월별`,true,YM,_isAdmin?U_NOTE:'')}${monthGroupTable(`${CY}년 비웹보드 월별`,false,YM)}${projTable(`${CY}년 프로젝트별 공수`,YM)}
+    ${monthGroupTable(`${CY}년 웹보드 월별`,true,YM,_isAdmin?U_NOTE:'')}${monthGroupTable(`${CY}년 비웹보드 월별`,false,YM)}${projTable(`${CY}년 프로젝트별`,YM)}
     ${uTitle(`${CY}년 팀원별 제작물`)}<div style="overflow-x:auto"><table style="${T_TABLE}">
     <thead><tr style="${T_HEAD}">${tTh('순위',true)}${tTh('팀원')}${M2b.slice(2).map(m=>tTh(m)).join('')}${tTh('합계')}</tr></thead>
     <tbody>
@@ -6435,7 +6435,7 @@ function renderGRM(){
   // 실제 일정은 없지만 보정공수만 입력된 프로젝트도 표에는 포함
   const adjOnlyProjs = PROJECTS.filter(p=>!activeProjs.some(a=>a.id===p.id) && getProjAdj(p.id)!=null);
   const tableProjs = [...activeProjs, ...adjOnlyProjs];
-  const tableHtml = tableProjs.length ? projTable(`${CY}년 ${M[CM]} 프로젝트별 공수`,[{y:CY,m:CM}],_isAdmin?U_NOTE:'') : ''; // 통계 월간에만 — 작업자별·프로젝트별 화면엔 안 그림 (12-04 주인님 「작업자별 프로젝트별에서는 표빼라고 말했잖니」)
+  const tableHtml = tableProjs.length ? projTable(`${CY}년 ${M[CM]} 프로젝트별`,[{y:CY,m:CM}],_isAdmin?U_NOTE:'') : ''; // 통계 월간에만 — 작업자별·프로젝트별 화면엔 안 그림 (12-04 주인님 「작업자별 프로젝트별에서는 표빼라고 말했잖니」)
 
   if(_grmView==='month'||_grmView==='year'){
     // ── 월간통계 · 연간통계 (리뷰 탭에서 옮김, 12-02) ── 월간엔 위 「프로젝트별 공수」 표도 (12-04 주인님 「이게 그냥 통계탭의 월간에 나와야할듯」)
