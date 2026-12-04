@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-6</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-7</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -3724,7 +3724,7 @@ function renderStatsMonth(schedCount, workDays, leaveDays, leaveCount, rows, M2b
         <span style="font-size:13px;color:var(--tx3)">총 영업일</span>
       </div>
     </div>
-    ${qtyTotals(pf=>monthKindQty(CY,CM,null,pf))}
+    ${qtyTotals(pf=>monthKindQty(CY,CM,null,pf),projMMOf(CY,CM),wbMonth(CY,CM).cost)}
     ${topProjTable('월간 TOP 프로젝트',projMMOf(CY,CM),id=>monthKindQty(CY,CM,null,r=>r.projectId===id))}
     <table style="${T_TABLE}">
       <thead><tr style="${T_HEAD}">${tTh('순위',true)}${tTh('팀원')}${TBL_KINDS.map(k=>tTh(k)).join('')}</tr></thead>
@@ -3762,7 +3762,7 @@ function renderStatsYear(people, M2b){
       </div>
     </div>
     ${wbYearTable()}
-    ${qtyTotals(pf=>months.map(({y,m})=>monthKindQty(y,m,null,pf)).reduce((a,c)=>a.map((n,k)=>n+c[k]),[0,0,0,0,0]))}
+    ${qtyTotals(pf=>months.map(({y,m})=>monthKindQty(y,m,null,pf)).reduce((a,c)=>a.map((n,k)=>n+c[k]),[0,0,0,0,0]),yearMM,months.reduce((s,{y,m})=>s+wbMonth(y,m).cost,0))}
     ${topProjTable('연간 TOP 프로젝트',yearMM,id=>months.map(({y,m})=>monthKindQty(y,m,null,r=>r.projectId===id)).reduce((a,c)=>a.map((n,k)=>n+c[k]),[0,0,0,0,0]))}
     <div style="overflow-x:auto;margin-bottom:20px"><table style="${T_TABLE}">
     <thead><tr style="${T_HEAD}">${tTh('종류',true)}${M2b.map(m=>tTh(m)).join('')}${tTh('합계')}</tr></thead>
@@ -6247,11 +6247,14 @@ const DIV='border-left:2px solid var(--tx3);';
 const tTh=(h,first,bg='')=>`<th style="${bg}text-align:left;padding:8px ${first?'14px 8px 10px':'10px'};font-size:13px;color:var(--tx3);font-weight:600;white-space:nowrap">${h}</th>`;
 // sum = 합계 칸(세로 합계 열)도 라임
 const tTd=(v,first,sum,bg='')=>`<td style="${bg}padding:9px ${first?'14px 9px 10px':'10px'};text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;white-space:nowrap;${sum?`background:var(--key);color:#171717${v==='-'?'99':''}`:`color:${v==='-'?'var(--tx3)':'var(--tx)'}`}">${v}</td>`;
-function qtyTotals(q){
-  const row=(t,c,sum)=>`<tr style="${sum?T_SUM:T_ROW}">${tTd(t,true)}${c.map((n,k)=>tTd(n?n+tblUnit(k):'-')).join('')}</tr>`;
+// 칸 = 제작물 · 소재 종류(그대로) · 실 제작비 · 입력MM (12-04 주인님 「월간 통계에 제작물/ 소재 종류 (기존 유지) / 실제작비 / 입력MM 으로 나오면 될듯 연간 통계도 똑같이」)
+// mm = projMMOf 꼴({프로젝트id:[투입%, 입력%]}) · cost = 웹보드 실 제작비. 금액은 웹보드 줄에만·관리자만 (12-03 「비웹보드는 금액계산 하지마 합계금액도」)
+function qtyTotals(q,mm,cost){
+  const adj=[0,0]; Object.entries(mm||{}).forEach(([id,[,a]])=>{ if(PROJECTS.some(p=>p.id===id)) adj[isWbProj(id)?0:1]+=a; });
+  const row=(t,c,sum,cst,a)=>`<tr style="${sum?T_SUM:T_ROW}">${tTd(t,true)}${c.map((n,k)=>tTd(n?n+tblUnit(k):'-')).join('')}${_isAdmin?tTd(cst==null?'':manwon(cst)):''}${tTd(pctMM(a),0,0,SAME_BG)}</tr>`;
   return `<table style="${T_TABLE};margin-bottom:20px">
-      <thead><tr style="${T_HEAD}">${tTh('제작물',true)}${TBL_KINDS.map(k=>tTh(k)).join('')}</tr></thead>
-      <tbody>${row('웹보드',q(isWebboard))}${row('비웹보드',q(r=>!isWebboard(r)))}${row('합계',q(),true)}</tbody>
+      <thead><tr style="${T_HEAD}">${tTh('제작물',true)}${TBL_KINDS.map(k=>tTh(k)).join('')}${_isAdmin?tTh('실 제작비'):''}${tTh('입력MM',0,SAME_BG)}</tr></thead>
+      <tbody>${row('웹보드',q(isWebboard),0,cost,adj[0])}${row('비웹보드',q(r=>!isWebboard(r)),0,null,adj[1])}${row('합계',q(),true,null,adj[0]+adj[1])}</tbody>
     </table>`;
 }
 // 임의 비용 단가(만원, 1set) — 12-03 주인님 마지막 표: 영상 510 · 배너 영상화 130 · 배너 130 · 배너+영상화 세트 200 · 인터렉티브(= 플레이어블) 150. 기타는 값 없음 → 안 셈
