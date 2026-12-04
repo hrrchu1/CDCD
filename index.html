@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-16</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-17</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6393,7 +6393,7 @@ function renderGRM(){
   const wds=getWeekdays(CY,CM);
   const totalWD=getWorkingDays(CY,CM); // 공휴일 제외 실제 근무일
   const M=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
-  document.getElementById('grm-month-label').textContent=`${CY}년 ${M[CM]} (영업일 ${totalWD}일)`;
+  document.getElementById('grm-month-label').textContent=`${CY}년 ${M[CM]}`; // 영업일 뺌 (12-04 주인님 「(영업일 22일) 이거 빼」)
 
 
   // person workload: for each person, count weekdays they have a range in this month
