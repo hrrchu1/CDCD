@@ -426,6 +426,9 @@ a[href]{pointer-events:auto!important;cursor:pointer!important}
 .grm-vbtn.active{background:var(--acc);color:#fff;border-color:var(--acc)}
 .grm-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 @media(max-width:700px){.grm-grid{grid-template-columns:1fr}}
+/* 작업자별 · 프로젝트별 카드 = 한 줄에 3개 (12-04 주인님 「한줄에 3명씩 배치해서 스크롤 많이 안내려도 되게」) */
+.grm-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:700px){.grm-cards{grid-template-columns:1fr}}
 .grm-card{background:var(--sur);border:1px solid var(--bd);border-radius:12px;padding:16px;box-shadow:var(--sh)}
 .grm-card-title{font-size:15px;font-weight:700;color:var(--tx2);margin-bottom:12px;text-transform:uppercase;letter-spacing:.5px}
 .grm-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
@@ -817,7 +820,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-20</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-21</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6464,7 +6467,7 @@ function renderGRM(){
     let lastGrp='';
     [...activeProjs.filter(p=>isWbProj(p.id)), ...activeProjs.filter(p=>!isWbProj(p.id))].forEach(proj=>{
       const grp=isWbProj(proj.id)?'웹보드':'비웹보드';
-      if(grp!==lastGrp){ html+=`<div style="font-size:14px;font-weight:700;color:var(--tx2);margin:${lastGrp?'20px':'0'} 0 8px">${grp}</div>`; lastGrp=grp; }
+      if(grp!==lastGrp){ html+=`${lastGrp?'</div>':''}<div style="font-size:14px;font-weight:700;color:var(--tx2);margin:${lastGrp?'20px':'0'} 0 8px">${grp}</div><div class="grm-cards">`; lastGrp=grp; }
       const pd=projPersonDays[proj.id]||{};
       const totalProjDays=Object.values(pd).reduce((a,b)=>a+b,0);
       const memberEntries=Object.entries(pd).sort((a,b)=>b[1]-a[1]);
@@ -6503,7 +6506,7 @@ function renderGRM(){
       const adjBadge = adjSum!=null
         ? `<div style="font-size:13px;font-family:'Pretendard',sans-serif;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">입력 ${adjSum}%</div>`
         : '';
-      html+=`<div class="grm-card" style="margin-bottom:12px">
+      html+=`<div class="grm-card">
         <div style="margin-bottom:8px">
           <div style="display:flex;align-items:center;gap:8px">
             <div style="width:8px;height:8px;border-radius:2px;background:${proj.bar};flex-shrink:0"></div>
@@ -6520,6 +6523,7 @@ function renderGRM(){
         <div style="display:flex;flex-direction:column;align-items:flex-start;gap:1px">${tags}</div>
       </div>`;
     });
+    if(lastGrp) html+='</div>';
     grid.innerHTML=`<div style="grid-column:1/-1">${html}</div>`;
     return;
   }
@@ -6607,7 +6611,7 @@ function renderGRM(){
       </span>` : '';
 
     html+=`
-    <div class="grm-card" style="margin-bottom:12px">
+    <div class="grm-card">
       <div style="margin-bottom:8px">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <div style="font-size:15px;font-weight:700;color:var(--tx)">${person.name}</div>
@@ -6624,7 +6628,7 @@ function renderGRM(){
     </div>`;
   });
 
-  if(!people.length) html=`<div style="color:var(--tx3);font-size:15px;padding:20px;text-align:center">팀원 정보가 없어요</div>`;
+  html=people.length?`<div class="grm-cards">${html}</div>`:`<div style="color:var(--tx3);font-size:15px;padding:20px;text-align:center">팀원 정보가 없어요</div>`;
 
   grid.innerHTML=`<div style="grid-column:1/-1">${html}</div>`;
 }
