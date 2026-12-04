@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-19</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-20</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6237,23 +6237,24 @@ const tTh=(h,first,bg='')=>`<th style="${bg}text-align:left;padding:8px ${first?
 const tTd=(v,first,sum,bg='')=>`<td style="${bg}padding:9px ${first?'14px 9px 10px':'10px'};text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;white-space:nowrap;${sum?`background:var(--key);color:#171717${v==='-'?'99':''}`:`color:${v==='-'?'var(--tx3)':'var(--tx)'}`}">${v}</td>`;
 // ── 표 한 벌 (12-04 주인님 「표들을 통일하라고 몇번말해 … 전부 통일좀 하라고」) ──
 // GRM 프로젝트별·사람별 맨 위 표, 통계 월간, 통계 연간이 모두 이 표 하나로 그림 — 칸 · 이름 · 순서 · 너비 · 소계/합계 줄이 전부 같음
-// 칸 = 첫 칸 · 소재 종류 5칸 · 외주 환산비 ┃ 투입MM · 입력MM · 내부 비용 · 차액 · 판정 (금액 4칸은 관리자만, 값은 웹보드 줄에만 — 12-03 「비웹보드는 금액계산 하지마」)
+// 칸 = 첫 칸 · 소재 종류 5칸 · 외주 환산비 ┃ 투입MM · 입력MM · 내부 비용 · 차액 (금액 3칸은 관리자만, 값은 웹보드 줄에만 — 12-03 「비웹보드는 금액계산 하지마」)
 // 이름 = 주인님 엑셀 머리글(12-04): 실 제작비 → 외주 환산비 · 입력MM 환산제작비 → 내부 비용 · 차액 = 외주 환산비 − 내부 비용(더 벌면 빨강·못 벌면 파랑) · 판정 = 이득/손실
 // 줄 r = {label, cnt:5칸, q:외주 환산비 수량(COSTS 순서)|null, real:투입%, adj:입력%, goal:내부 비용(만원)|null, type:''|'sub'(소계=뒤집은 띠)|'sum'(합계=라임)}
 // 산식 줄은 표 바로 아래 (12-04 주인님 「상세설명 표아래로 내려」 — 그 전엔 표 위)
-const U_NOTE=`<div style="font-size:13px;color:var(--tx3);margin-bottom:20px">입력MM = 직급별 합 · 내부 비용 = 직급 MM×단가 합 · 외주 환산비 = Σ(수량×단가) · 차액 = 외주 환산비 − 내부 비용 · 판정 = +이득 / −손실</div>`;
+const U_NOTE=`<div style="font-size:13px;color:var(--tx3);margin-bottom:20px">입력MM = 직급별 합 · 내부 비용 = 직급 MM×단가 합 · 외주 환산비 = Σ(수량×단가) · 차액 = 외주 환산비 − 내부 비용</div>`;
 const uTitle=t=>`<div style="font-size:14px;font-weight:700;color:var(--tx2);margin-bottom:6px">${t}</div>`;
 const projCell=p=>`<span style="display:inline-flex;align-items:center;gap:8px"><span style="width:8px;height:8px;border-radius:2px;background:${p.bar};display:inline-block"></span>${p.name}</span>`;
 const U_SUB='background:var(--acc);--tx:var(--bg);--tx2:var(--bg);--tx3:color-mix(in srgb,var(--bg) 55%,transparent)';
+// 판정(이득/손실) 칸은 뺌 — 표·설명 줄 둘 다 (12-04 주인님 「판정줄은 다 지워주라 상세설명에서도 지워줘 누가 이득인지 손실인지 애매해서」)
 function uTable(title,first,rows,note=''){
   const has=Object.keys(MM_RATE).length>0, W='width:78px;', WM='width:110px;';
-  const head=[[first,'width:130px;'],...TBL_KINDS.map(k=>[k,W]),...(_isAdmin?[['외주 환산비',WM]]:[]),['투입MM',DIV+W],['입력MM',SAME_BG+W],...(_isAdmin?[['내부 비용',SAME_BG+WM],['차액',WM],['판정',W]]:[])];
+  const head=[[first,'width:130px;'],...TBL_KINDS.map(k=>[k,W]),...(_isAdmin?[['외주 환산비',WM]]:[]),['투입MM',DIV+W],['입력MM',SAME_BG+W],...(_isAdmin?[['내부 비용',SAME_BG+WM],['차액',WM]]:[])];
   const tr=r=>{
     const cost=r.q?costSum(r.q):null, na=r.goal!=null&&!has, d=cost!=null&&r.goal!=null&&has?Math.round(cost-r.goal):null;
     const pm=v=>d?`<span style="color:${d>0?'#F04452':'#3182F6'}">${v}</span>`:v;
     const money=!_isAdmin?['','']:[
       tTd(cost==null?'':`<span title="${COSTS.map(([n,p],i)=>r.q[i]?`${n} ${r.q[i]} × ${p}만`:'').filter(Boolean).join(' + ')}">${manwon(cost)}</span>`),
-      tTd(r.goal==null?'':na?'-':manwon(Math.round(r.goal)),0,0,SAME_BG)+tTd(na?'-':d==null?'':pm((d>0?'+':d<0?'-':'')+manwon(Math.abs(d))))+tTd(na?'-':d==null?'':pm(d>0?'이득':d<0?'손실':'-'))];
+      tTd(r.goal==null?'':na?'-':manwon(Math.round(r.goal)),0,0,SAME_BG)+tTd(na?'-':d==null?'':pm((d>0?'+':d<0?'-':'')+manwon(Math.abs(d))))];
     return `<tr style="${r.type==='sum'?T_SUM:r.type==='sub'?U_SUB:T_ROW}">${tTd(r.label,true)}${r.cnt.map((n,k)=>tTd(n?n+tblUnit(k):'-')).join('')}${money[0]}${tTd(pctMM(r.real),0,0,DIV)}${tTd(pctMM(r.adj),0,0,SAME_BG)}${money[1]}</tr>`;
   };
   return `${uTitle(title)}<div style="overflow-x:auto;margin-bottom:${note?6:20}px"><table style="${T_TABLE}">
