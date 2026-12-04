@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-4</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-5</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6353,6 +6353,7 @@ function wbMonth(y,m){
   const q=wbCostQty(y,m);
   return {real, adj, goal:Math.round(goal), cost:costSum(q), q};
 }
+// 스케줄표 GRM 화면 이름도 대시보드와 같게 (12-04 주인님 「스케줄 GRM에도 이 용어들로 다 바꿔줘」): 청구 금액 → 실 제작비 · 환산제작비 → 입력MM 환산제작비 · +금액 → 차액 · 연간 표 첫 칸 웹보드 → 연월(2026.03)
 // 크링이 「@ 마디팀 매출 대시보드」 표 (12-04 주인님 「연월/ 투입MM / 투입MM 환산제작비 / 실제작 수량/ 실 제작비 / 실제작비-환산제작비」→「투입 MM / 입력 MM으로」「이미지 38 · 이미지영상 10 · 영상 6 · 인터렉티브 1로 넣자」「일단 매출 대시보드 부터」)
 // 줄 = [머리글, 달 줄…, 합계] · 칸 = 연월 · 투입MM · 입력MM · 입력MM 환산제작비 · 실제작 수량 · 실 제작비 · 차액. 웹보드만, 3월부터(wbYearTable 과 같음). 스케줄표 화면엔 안 그림 — 크링이가 안 보이는 창에서 부름
 // 실제작 수량 = 실 제작비에 든 수량 그대로(영상은 끝나는 달에만) — 「배너+영상화 세트」 는 이미지 1 · 이미지영상 1 로 풀어서 셈
@@ -6373,9 +6374,9 @@ function wbYearTable(){
   const START=2, has=Object.keys(MM_RATE).length>0, sign=d=>(d>0?'+':d<0?'-':'')+manwon(Math.abs(d));
   const diffTd=d=>!has?tTd('-'):`<td style="padding:9px 10px;text-align:left;font-size:15px;font-family:'Pretendard',sans-serif;font-weight:700;white-space:nowrap;color:${d>0?'#F04452':d<0?'#3182F6':'var(--tx)'}">${sign(d)}</td>`;
   let tA=0, tG=0, tC=0, rows='';
-  for(let m=START;m<12;m++){ const {adj,goal,cost}=wbMonth(CY,m); tA+=adj; tG+=goal; tC+=cost; rows+=`<tr style="${T_ROW}">${tTd(m+1+'월',true)}${tTd(pctMM(adj),0,0,SAME_BG)}${tTd(has?manwon(goal):'-',0,0,SAME_BG)}${tTd(manwon(cost))}${diffTd(cost-goal)}</tr>`; }
+  for(let m=START;m<12;m++){ const {adj,goal,cost}=wbMonth(CY,m); tA+=adj; tG+=goal; tC+=cost; rows+=`<tr style="${T_ROW}">${tTd(`${CY}.${String(m+1).padStart(2,'0')}`,true)}${tTd(pctMM(adj),0,0,SAME_BG)}${tTd(has?manwon(goal):'-',0,0,SAME_BG)}${tTd(manwon(cost))}${diffTd(cost-goal)}</tr>`; }
   return `<table style="${T_TABLE};margin-bottom:20px">
-      <thead><tr style="${T_HEAD}">${tTh('웹보드',true)}${['입력MM','환산제작비','청구 금액','+금액'].map((h,i)=>tTh(h,0,i<2?SAME_BG:'')).join('')}</tr></thead>
+      <thead><tr style="${T_HEAD}">${tTh('연월',true)}${['입력MM','입력MM 환산제작비','실 제작비','차액'].map((h,i)=>tTh(h,0,i<2?SAME_BG:'')).join('')}</tr></thead>
       <tbody>${rows}<tr style="${T_SUM}">${tTd('합계',true)}${tTd(pctMM(tA),0,0,SAME_BG)}${tTd(has?manwon(tG):'-',0,0,SAME_BG)}${tTd(manwon(tC))}${tTd(has?sign(tC-tG):'-')}</tr></tbody>
     </table>`;
 }
@@ -6491,7 +6492,7 @@ function renderGRM(){
     <table style="width:auto;min-width:0;max-width:100%;border-collapse:collapse">
       <thead><tr style="border-bottom:2px solid var(--bd)">
         <th style="text-align:left;padding:8px 14px 8px 10px;font-size:13px;color:var(--tx3);font-weight:600;white-space:nowrap">프로젝트</th>
-        ${[...TBL_KINDS.map(k=>[k,'width:78px;']),...(_isAdmin?[['청구 금액','']]:[]),['투입MM',DIV+'width:78px;'],['입력MM',SAME_BG+'width:78px;'],...(_isAdmin?[['환산제작비',SAME_BG]]:[])]
+        ${[...TBL_KINDS.map(k=>[k,'width:78px;']),...(_isAdmin?[['실 제작비','']]:[]),['투입MM',DIV+'width:78px;'],['입력MM',SAME_BG+'width:78px;'],...(_isAdmin?[['입력MM 환산제작비',SAME_BG]]:[])]
           .map(([k,st])=>`<th style="${st}text-align:left;padding:8px 10px;font-size:13px;color:var(--tx3);font-weight:600;white-space:nowrap">${k}</th>`).join('')}
       </tr></thead>
       <tbody>${tblRows}
