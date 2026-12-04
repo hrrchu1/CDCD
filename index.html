@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-3</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-4</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6343,14 +6343,28 @@ function topProjTable(title,mm,cntOf){
       <tbody>${list.map(({p,real,adj},i)=>`<tr style="${T_ROW}">${tTd(i+1,true)}${tTd(projCell(p))}${cntOf(p.id).map((n,k)=>tTd(n?n+tblUnit(k):'-')).join('')}${tTd(pctMM(real),0,0,DIV)}${tTd(pctMM(adj),0,0,SAME_BG)}</tr>`).join('')}</tbody>
     </table></div>`;
 }
-// 그 달 웹보드 합계 = 맨 위 표 웹보드 소계 줄과 같은 셈: 입력공수(%) · 목표금액 · 제작비 총액
+// 그 달 웹보드 합계 = 맨 위 표 웹보드 소계 줄과 같은 셈: real = 투입MM(%) · adj = 입력MM(%) · goal = 환산제작비 · cost = 청구 금액(실 제작비) · q = 그 금액에 든 수량(COSTS 순서)
 function wbMonth(y,m){
   const wd=getWorkingDays(y,m), ppd=projPersonDaysOf(y,m), pct=d=>wd>0?Math.round(d/wd*100):0, a=grmAdj?.[ymOf(y,m)]||{};
-  let adj=0, goal=0;
-  PROJECTS.filter(p=>isWbProj(p.id)).forEach(p=>Object.entries(ppd[p.id]||{}).forEach(([pid,d])=>{ adj+=pct(d); goal+=pct(d)/100*mmRate(pid); }));
+  let real=0, adj=0, goal=0;
+  PROJECTS.filter(p=>isWbProj(p.id)).forEach(p=>Object.entries(ppd[p.id]||{}).forEach(([pid,d])=>{ real+=pct(d); adj+=pct(d); goal+=pct(d)/100*mmRate(pid); }));
   // 환산제작비도 기입MM 으로 (12-03 주인님이 이름을 「기입MM 환산제작비」 로) — 사람별로 적은 만큼만 달라짐
   getPeople().forEach(p=>Object.entries(a[p.id]||{}).forEach(([pj,v])=>{ if(v!=null&&isWbProj(pj)){ const dl=v-pct(ppd[pj]?.[p.id]||0); adj+=dl; goal+=dl/100*mmRate(p.id); } }));
-  return {adj, goal:Math.round(goal), cost:costSum(wbCostQty(y,m))};
+  const q=wbCostQty(y,m);
+  return {real, adj, goal:Math.round(goal), cost:costSum(q), q};
+}
+// 크링이 「@ 마디팀 매출 대시보드」 표 (12-04 주인님 「연월/ 투입MM / 투입MM 환산제작비 / 실제작 수량/ 실 제작비 / 실제작비-환산제작비」→「투입 MM / 입력 MM으로」「이미지 38 · 이미지영상 10 · 영상 6 · 인터렉티브 1로 넣자」「일단 매출 대시보드 부터」)
+// 줄 = [머리글, 달 줄…, 합계] · 칸 = 연월 · 투입MM · 입력MM · 입력MM 환산제작비 · 실제작 수량 · 실 제작비 · 차액. 웹보드만, 3월부터(wbYearTable 과 같음). 스케줄표 화면엔 안 그림 — 크링이가 안 보이는 창에서 부름
+// 실제작 수량 = 실 제작비에 든 수량 그대로(영상은 끝나는 달에만) — 「배너+영상화 세트」 는 이미지 1 · 이미지영상 1 로 풀어서 셈
+const dashQty=q=>[['이미지',q[0]+q[4]],['이미지영상',q[2]+q[4]],['영상',q[1]],['인터렉티브',q[3]]].filter(([,n])=>n).map(([k,n])=>k+' '+n).join(' · ')||'-';
+console.assert(dashQty([3,2,1,0,2])==='이미지 5 · 이미지영상 3 · 영상 2' && dashQty([0,0,0,0,0])==='-', 'dashQty');
+function wbDashRows(){
+  const START=2, has=Object.keys(MM_RATE).length>0, sign=d=>(d>0?'+':d<0?'-':'')+manwon(Math.abs(d)), t={real:0,adj:0,goal:0,cost:0,q:[0,0,0,0,0]};
+  const row=(label,x)=>[label,pctMM(x.real),pctMM(x.adj),has?manwon(x.goal):'-',dashQty(x.q),manwon(x.cost),has?sign(x.cost-x.goal):'-'];
+  const rows=[['연월','투입MM','입력MM','입력MM 환산제작비','실제작 수량','실 제작비','차액']];
+  for(let m=START;m<12;m++){ const x=wbMonth(CY,m); ['real','adj','goal','cost'].forEach(k=>t[k]+=x[k]); x.q.forEach((n,i)=>t.q[i]+=n); rows.push(row(`${CY}.${String(m+1).padStart(2,'0')}`,x)); }
+  rows.push(row('합계',t));
+  return rows;
 }
 // 통계 › 연간 맨 위: 웹보드 달별 입력공수 · 목표금액 · 제작비 총액 · +금액 (관리자만 — 12-03 주인님 「4월부터 보정공수 / 목표금액 / 제작비 총액 / +금액 이렇게 표만들어줘」「표어딨어」)
 // ponytail: 3월부터로 고정(12-03 주인님 「3월부터 12월까지 금액표 다시만들어줘」) — 해가 바뀌어 1월부터 봐야 하면 START 를 0 으로
