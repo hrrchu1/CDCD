@@ -822,7 +822,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-25</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-27</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6385,29 +6385,19 @@ function projMMOf(y,m){
   grmPeople().forEach(p=>Object.entries(a[p.id]||{}).forEach(([pj,v])=>{ if(v!=null){ const x=o[pj]=o[pj]||[0,0,0], dl=v-pct(ppd[pj]?.[p.id]||0); x[1]+=dl; x[2]+=dl/100*mmRate(p.id); } }));
   return o;
 }
-// 그 달 웹보드 합계 = 맨 위 표 웹보드 소계 줄과 같은 셈: real = 투입MM(%) · adj = 입력MM(%) · goal = 환산제작비 · cost = 청구 금액(실 제작비) · q = 그 금액에 든 수량(COSTS 순서)
-function wbMonth(y,m){
-  const wd=getWorkingDays(y,m), ppd=projPersonDaysOf(y,m), pct=d=>wd>0?d/wd*100:0, a=grmAdj?.[ymOf(y,m)]||{};
-  let real=0, adj=0, goal=0;
-  PROJECTS.filter(p=>isWbProj(p.id)).forEach(p=>Object.entries(ppd[p.id]||{}).forEach(([pid,d])=>{ real+=pct(d); adj+=pct(d); goal+=pct(d)/100*mmRate(pid); }));
-  // 환산제작비도 기입MM 으로 (12-03 주인님이 이름을 「기입MM 환산제작비」 로) — 사람별로 적은 만큼만 달라짐
-  getPeople().forEach(p=>Object.entries(a[p.id]||{}).forEach(([pj,v])=>{ if(v!=null&&isWbProj(pj)){ const dl=v-pct(ppd[pj]?.[p.id]||0); adj+=dl; goal+=dl/100*mmRate(p.id); } }));
-  const q=wbCostQty(y,m);
-  return {real, adj, goal:Math.round(goal), cost:costSum(q), q};
-}
-// 스케줄표 GRM 화면 이름도 대시보드와 같게 (12-04 주인님 「스케줄 GRM에도 이 용어들로 다 바꿔줘」): 청구 금액 → 실 제작비 · 환산제작비 → 입력MM 환산제작비 · +금액 → 차액 · 연간 표 첫 칸 웹보드 → 연월(2026.03)
-// 크링이 「@ 마디팀 매출 대시보드」 표 (12-04 주인님 「연월/ 투입MM / 투입MM 환산제작비 / 실제작 수량/ 실 제작비 / 실제작비-환산제작비」→「투입 MM / 입력 MM으로」「이미지 38 · 이미지영상 10 · 영상 6 · 인터렉티브 1로 넣자」「일단 매출 대시보드 부터」)
-// 줄 = [머리글, 달 줄…, 합계] · 칸 = 연월 · 투입MM · 입력MM · 실제작 수량 set · 실 제작비 (12-04 「환산제작비랑 차액 항목을 지워주고 실제작 수량 > 실제작 수량 set」 — 그 전 7칸). 웹보드만, 3월부터(wbYearTable 과 같음). 스케줄표 화면엔 안 그림 — 크링이가 안 보이는 창에서 부름
-// 실제작 수량 = 실 제작비에 든 수량 그대로(영상은 끝나는 달에만) — 「배너+영상화 세트」 는 이미지 1 · 이미지영상 1 로 풀어서 셈
-const dashQty=q=>[['이미지',q[0]+q[4]],['이미지영상',q[2]+q[4]],['영상',q[1]],['인터렉티브',q[3]]].filter(([,n])=>n).map(([k,n])=>k+' '+n).join(' · ')||'-';
-console.assert(dashQty([3,2,1,0,2])==='이미지 5 · 이미지영상 3 · 영상 2' && dashQty([0,0,0,0,0])==='-', 'dashQty');
-function wbDashRows(){
-  const START=2, t={real:0,adj:0,cost:0,q:[0,0,0,0,0]};
-  const row=(label,x)=>[label,pctMM(x.real),pctMM(x.adj),dashQty(x.q),manwon(x.cost)];
-  const rows=[['연월','투입MM','입력MM','실제작 수량 set','외주 환산비']];
-  for(let m=START;m<12;m++){ const x=wbMonth(CY,m); ['real','adj','cost'].forEach(k=>t[k]+=x[k]); x.q.forEach((n,i)=>t.q[i]+=n); rows.push(row(`${CY}.${String(m+1).padStart(2,'0')}`,x)); }
-  rows.push(row('합계',t));
-  return rows;
+// 크링이 「@ 마디팀 매출 대시보드」 = 연간통계 화면의 표 그대로 (12-04 주인님 「매출 대시보드에 연간 통계 표가 똑같이 들어가면 될듯」 — 그 전엔 wbDashRows 5칸 표 하나)
+// 연간통계 HTML(renderStatsYear)을 안 보이게 그려서 제목 · 머리글 · 줄 · 설명 줄만 뽑음 — 표를 따로 다시 짜지 않으니 화면과 늘 같음. 스케줄표 화면에선 안 부름
+// → [{title, head:[칸…], rows:[{cells:[칸…], bold:소계·합계 줄}], note}]
+function yearDashTables(){
+  const box=document.createElement('div');
+  box.innerHTML=renderStatsYear(getPeople(),['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월']);
+  const txt=c=>{ const x=c.cloneNode(true); x.querySelectorAll('span[style*="border-radius:50%"]').forEach(e=>e.remove()); return x.textContent.replace(/\s+/g,' ').trim(); };   // 팀원 칸의 동그란 이니셜(avChip) 빼고 이름만
+  return [...box.querySelectorAll('table')].map(t=>{
+    const wrap=t.parentElement, nx=wrap.nextElementSibling;
+    return {title:wrap.previousElementSibling?.textContent.trim()||'', head:[...t.querySelectorAll('thead th')].map(txt),
+      rows:[...t.querySelectorAll('tbody tr')].map(tr=>({cells:[...tr.children].map(txt), bold:/var\(--(acc|key)\)/.test(tr.getAttribute('style')||'')})),
+      note:nx&&nx.textContent.startsWith('입력MM =')?nx.textContent.trim():''};
+  });
 }
 function renderGRM(){
   const wds=getWeekdays(CY,CM);
@@ -6488,7 +6478,7 @@ function renderGRM(){
             value="${adjVal??''}"
             onblur="setAdj('${personId}','${proj.id}',this.value);renderGRM()" ${_isAdmin?'':'disabled'}
             onclick="event.stopPropagation()"
-            style="width:46px;border:1px solid var(--bd2);border-radius:4px;padding:2px 4px;font-size:13px;font-family:'Pretendard',sans-serif;font-weight:600;color:var(--tx);background:var(--sur);outline:none;text-align:center">
+            style="width:38px;border:1px solid var(--bd2);border-radius:4px;padding:2px 4px;font-size:13px;font-family:'Pretendard',sans-serif;font-weight:600;color:var(--tx);background:var(--sur);outline:none;text-align:center">
           <span style="font-size:13px;color:var(--tx3)">%</span>
         </span>`;
         return `<div style="display:flex;align-items:center;gap:8px;padding:2px 0;font-size:13px;color:var(--tx)">
@@ -6568,7 +6558,7 @@ function renderGRM(){
           value="${adjVal??''}"
           onblur="setAdj('${person.id}','${projId}',this.value);renderGRM()" ${_isAdmin?'':'disabled'}
           onclick="event.stopPropagation()"
-          style="width:46px;border:1px solid var(--bd2);border-radius:4px;padding:2px 4px;font-size:13px;font-family:'Pretendard',sans-serif;font-weight:600;color:var(--tx);background:var(--sur);outline:none;text-align:center">
+          style="width:38px;border:1px solid var(--bd2);border-radius:4px;padding:2px 4px;font-size:13px;font-family:'Pretendard',sans-serif;font-weight:600;color:var(--tx);background:var(--sur);outline:none;text-align:center">
         <span style="font-size:13px;color:var(--tx3)">%</span>
       </span>`;
       const delHtml = (isManual && _isAdmin)
@@ -6583,21 +6573,19 @@ function renderGRM(){
       </div>`;
     }).join('');
 
-    // 보정 공수 총합
-    const adjTotal = tagEntries.reduce((s,[projId])=>{
+    // 입력MM = 표와 같은 셈: 프로젝트마다 적은 값, 안 적었으면 투입 그대로 (12-04 — 그 전엔 「입력 N%」 = 적은 값만 더함)
+    const adjTotal = tagEntries.reduce((s,[projId,d])=>{
       const v=getAdj(person.id,projId);
-      return s+(v!=null?v:0);
+      return s+(v!=null?v:(totalWD>0?d/totalWD*100:0));
     }, 0);
-    const hasAdj = tagEntries.some(([projId])=>getAdj(person.id,projId)!=null);
-    const adjBadge = hasAdj
-      ? `<div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)">입력 ${adjTotal}%</div>`
-      : '';
+    // 투입MM · 입력MM = 테두리 없는 글자(이름표 회색 + 값 굵게) — 웹보드/비웹보드 알약 배지와 다르게 (12-04 주인님 「투입MM 입력MM은 웹보드/비웹보드와 디자인 다르게해서 표기해줘」)
+    const mmTxt=(k,v)=>`<div style="font-size:13px;white-space:nowrap"><span style="color:var(--tx3);font-weight:600">${k}</span> <b style="color:var(--tx)">${v}</b></div>`;
 
     // 웹보드 / 비웹보드 배지: 그 묶음의 실공수% + 종류별 수량 (둘 다 0 이면 안 그림)
     const grpBadges=[['웹보드',true],['비웹보드',false]].map(([label,wb])=>{
       const d=projEntries.filter(([projId])=>isWbProj(projId)===wb).reduce((s,[,x])=>s+x,0);
       const txt=kindText(personCnt[person.id]?.[wb?0:1]);
-      return (d||txt) ? `<div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2);word-break:keep-all"><b>${label}</b> ${pctMM(totalWD>0?Math.round(d/totalWD*100):0)}${txt?' · '+txt:''}</div>` : '';
+      return `<div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2);word-break:keep-all"><b>${label}</b> ${pctMM(totalWD>0?Math.round(d/totalWD*100):0)}${txt?' · '+txt:''}</div>`; // 웹보드·비웹보드 배지는 0 이어도 늘 보임 (12-04 주인님 「비웹보드가 없어도 떠있게 해주고 0으로 표기」)
     }).join('');
 
     const emptyMsg=tagEntries.length===0
@@ -6621,9 +6609,7 @@ function renderGRM(){
       <div style="margin-bottom:8px">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <div style="font-size:15px;font-weight:700;color:var(--tx)">${person.name}</div>
-          <div style="font-size:13px;color:var(--tx3);font-weight:500">${person.role}</div>
-          <div style="font-family:'Pretendard',sans-serif;font-size:13px;font-weight:700;color:var(--tx);white-space:nowrap">투입MM ${pctMM(usedPct)}</div>
-          ${adjBadge}
+          ${mmTxt('투입MM',pctMM(usedPct))}${mmTxt('입력MM',pctMM(adjTotal))}
         </div>
         ${grpBadges?`<div style="display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap">${grpBadges}</div>`:''}
       </div>
