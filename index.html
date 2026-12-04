@@ -817,7 +817,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-17</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-18</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -3757,7 +3757,7 @@ function renderStatsYear(people, M2b){
         <span style="font-size:13px;color:var(--tx3)">총 영업일</span>
       </div>
     </div>
-    ${monthGroupTable(`${CY}년 웹보드 월별`,true,YM,_isAdmin?U_NOTE:'')}${monthGroupTable(`${CY}년 비웹보드 월별`,false,YM)}${projTable(`${CY}년 프로젝트별`,YM)}
+    ${monthTable(`${CY}년 월별`,YM,_isAdmin?U_NOTE:'')}${projTable(`${CY}년 프로젝트별`,YM)}
     ${uTitle(`${CY}년 팀원별 제작물`)}<div style="overflow-x:auto"><table style="${T_TABLE}">
     <thead><tr style="${T_HEAD}">${tTh('순위',true)}${tTh('팀원')}${M2b.slice(2).map(m=>tTh(m)).join('')}${tTh('합계')}</tr></thead>
     <tbody>
@@ -6277,14 +6277,19 @@ function projTable(title,months,note){
   });
   return rows.length ? uTable(title,'프로젝트',[...rows,tot],note) : '';
 }
-// 연간 웹보드 / 비웹보드 = 달마다 한 줄 + 합계 (12-04 주인님 「연간도 월간이랑 똑같은 표로 … 웹보드 연월 / 제작물종류들 / 실제작비 / 입력 MM · 비웹보드 …」)
-function monthGroupTable(title,wb,months,note){
-  const tot={label:'합계',type:'sum',cnt:[0,0,0,0,0],real:0,adj:0,goal:wb?0:null,q:wb?[0,0,0,0,0]:null};
-  const rows=months.map(({y,m})=>{
-    let real=0, adj=0, goal=0; Object.entries(projMMOf(y,m)).forEach(([id,[a,b,c]])=>{ if(PROJECTS.some(p=>p.id===id)&&isWbProj(id)===wb){ real+=a; adj+=b; goal+=c; } });
-    const cnt=monthKindQty(y,m,null,r=>isWebboard(r)===wb), q=wb?wbCostQty(y,m):null;
-    cnt.forEach((n,k)=>tot.cnt[k]+=n); tot.real+=real; tot.adj+=adj; if(wb){ tot.goal+=goal; q.forEach((n,i)=>tot.q[i]+=n); }
-    return {label:`${y}.${String(m+1).padStart(2,'0')}`,cnt,real,adj,goal:wb?goal:null,q};
+// 연간 월별 = 웹보드 달들 · 웹보드 소계 · 비웹보드 달들 · 비웹보드 소계 · 합계 — 프로젝트별 표와 같은 꼴, 첫 칸만 연월
+// (12-04 주인님 「연간에서 표 3개잖아 나눌필요있음?」 — 그 전엔 웹보드 월별 · 비웹보드 월별 표 따로). 웹보드·비웹보드를 한 줄로 합치진 않음: 금액이 웹보드에만 있어 차액이 틀어짐
+function monthTable(title,months,note){
+  const z=()=>[0,0,0,0,0], rows=[], tot={label:'합계',type:'sum',cnt:z(),real:0,adj:0,goal:null,q:null};
+  [['웹보드',true],['비웹보드',false]].forEach(([g,wb])=>{
+    const sub={label:g+' 소계',type:'sub',cnt:z(),real:0,adj:0,goal:wb?0:null,q:wb?z():null};
+    months.forEach(({y,m})=>{
+      let real=0, adj=0, goal=0; Object.entries(projMMOf(y,m)).forEach(([id,[a,b,c]])=>{ if(PROJECTS.some(p=>p.id===id)&&isWbProj(id)===wb){ real+=a; adj+=b; goal+=c; } });
+      const cnt=monthKindQty(y,m,null,r=>isWebboard(r)===wb), q=wb?wbCostQty(y,m):null;
+      [sub,tot].forEach(t=>{ cnt.forEach((n,k)=>t.cnt[k]+=n); t.real+=real; t.adj+=adj; }); if(wb){ sub.goal+=goal; q.forEach((n,i)=>sub.q[i]+=n); }
+      rows.push({label:`${y}.${String(m+1).padStart(2,'0')}`,cnt,real,adj,goal:wb?goal:null,q});
+    });
+    rows.push(sub);
   });
   return uTable(title,'연월',[...rows,tot],note);
 }
@@ -6358,7 +6363,7 @@ function projPersonDaysOf(y,m){
   tasks.forEach(t=>(ranges[t.id]||[]).forEach(r=>{ if(!r.projectId) return; const n=w.filter(({ds})=>dn(ds)>=dn(r.start)&&dn(ds)<=dn(r.end)).length; if(n){ const d=o[r.projectId]=o[r.projectId]||{}; d[t.personId]=(d[t.personId]||0)+n; } }));
   return o;
 }
-// 그 달 프로젝트별 [투입MM %, 입력MM %, 내부 비용 만원] — 표 한 벌(projTable · monthGroupTable)이 씀. 입력MM 만 적은 프로젝트도 들어감
+// 그 달 프로젝트별 [투입MM %, 입력MM %, 내부 비용 만원] — 표 한 벌(projTable · monthTable)이 씀. 입력MM 만 적은 프로젝트도 들어감
 function projMMOf(y,m){
   const wd=getWorkingDays(y,m), ppd=projPersonDaysOf(y,m), pct=d=>wd>0?Math.round(d/wd*100):0, a=grmAdj?.[ymOf(y,m)]||{}, o={};
   Object.entries(ppd).forEach(([pj,pd])=>Object.entries(pd).forEach(([pid,d])=>{ const x=o[pj]=o[pj]||[0,0,0]; x[0]+=pct(d); x[1]+=pct(d); x[2]+=pct(d)/100*mmRate(pid); }));
