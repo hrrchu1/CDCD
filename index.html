@@ -823,7 +823,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1204-34</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1211-1</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -1324,6 +1324,7 @@ td.cell.leave{border-right-color:transparent}
         <button type="button" class="status-btn" data-kind="이미지영상화" onclick="setCmKind(this.dataset.kind)">이미지영상화</button>
         <button type="button" class="status-btn" data-kind="영상" onclick="setCmKind(this.dataset.kind)">영상</button>
         <button type="button" class="status-btn" data-kind="인터렉티브" onclick="setCmKind(this.dataset.kind)">인터렉티브</button>
+        <button type="button" class="status-btn" data-kind="playable" onclick="setCmKind(this.dataset.kind)">플레이어블</button>
         <button type="button" class="status-btn" data-kind="기타" onclick="setCmKind(this.dataset.kind)">기타</button>
       </div>
     </div>
@@ -6208,14 +6209,17 @@ function isVidPerson(pid){ const g=GROUPS.find(g=>g.members.some(m=>m.id===pid))
 // ponytail: 제목 낱말·파트로 어림 — 틀리는 일정은 일정 창 「종류」로 고정. 「기타」는 고른 것만 잡힘
 // 「플레이어블」 → 「인터렉티브」 (12-03 주인님 「우리팀은 플레이어블은 실상 안해서 … 전부 수정해줘」). 막대에 이미 적힌 옛 값 「플레이어블」 은 kindName 이 인터렉티브로 읽음
 // ponytail: 옛 값은 읽을 때만 바꿈 — 데이터의 kind 를 다 고쳐 쓰면 kindName 은 지워도 됨
-const KINDS=['이미지','영상','인터렉티브','기타'], kindName=k=>k==='플레이어블'?'인터렉티브':k;
+// 「플레이어블」 다시 넣음 — 인터렉티브와 다른 종류 (12-11 주인님 「소재 종류에 플레이어블도 추가해줄래?」). 데이터 값은 'playable', 보이는 이름만 플레이어블(kindLabel)
+// — 옛 막대에 적힌 「플레이어블」 은 12-03 부터 인터렉티브 뜻이라, 같은 글자로 저장하면 옛 막대가 플레이어블로 섞임
+const KINDS=['이미지','영상','인터렉티브','playable','기타'], kindName=k=>k==='플레이어블'?'인터렉티브':k, kindLabel=k=>KINDS[k]==='playable'?'플레이어블':KINDS[k];
 // 일정 창 종류 = 이미지 / 이미지영상화 / 영상 / 인터렉티브 / 기타 (12-03 주인님). 「이미지영상화」 는 4분류 통계에선 영상으로 세고, 맨 위 표·제작비에선 이미지영상화 칸(costKind 2)
 const HWA='이미지영상화';
 function rangeKind(r,pid){
   if(r.kind===HWA) return 1;
   const k=KINDS.indexOf(kindName(r.kind)); if(k>=0) return k;
   const t=r.rtitle||'';
-  if(/인터렉티브|인터랙티브|플레이어블|playable/i.test(t)) return 2;
+  if(/플레이어블|playable/i.test(t)) return 3;
+  if(/인터렉티브|인터랙티브/.test(t)) return 2;
   if(/영상|숏폼|OAP/i.test(t)) return 1;
   if(/배너|이미지/.test(t)) return 0;
   return isVidPerson(pid)?1:0;
@@ -6223,11 +6227,11 @@ function rangeKind(r,pid){
 // s~e(dn 값)에 걸친 일정의 종류별 수량 — 맨 위 공수 요약표와 같은 5칸 TBL_KINDS [이미지set, 이미지영상화set, 인터렉티브, 영상set, 기타] (12-03 주인님 「통계에서 월간 몇종했는지 보여줄때 이미지set/ 이미지영상화set/ 인터렉티브/ 영상set / 기타 로 나눠서」 — 그 전엔 4분류 KINDS)
 // pid 를 주면 그 담당자 것만, pf 를 주면 pf(일정) 이 참인 것만. 카드 배지(kindText)는 4분류 그대로
 function kindQty(s,e,pid,pf){
-  const c=[0,0,0,0,0];
+  const c=[0,0,0,0,0,0];
   tasks.forEach(t=>{ if(pid==null||t.personId===pid) (ranges[t.id]||[]).forEach(r=>{ if(dn(r.end)>=s&&dn(r.start)<=e&&(!pf||pf(r))) c[tblCol(costKind(r,t.personId))]+=rangeQty(r); }); });
   return c;
 }
-function monthKindQty(y,m,pid,pf){ const w=getWeekdays(y,m); return w.length ? kindQty(dn(w[0].ds),dn(w[w.length-1].ds),pid,pf) : [0,0,0,0,0]; }
+function monthKindQty(y,m,pid,pf){ const w=getWeekdays(y,m); return w.length ? kindQty(dn(w[0].ds),dn(w[w.length-1].ds),pid,pf) : [0,0,0,0,0,0]; }
 // 웹보드 프로젝트 (12-02 주인님 「hangame / 로얄홀덤 모바일포커 PC포커 섯다 신맞고 클래식 로우바둑이까지」)
 // ponytail: 프로젝트 이름으로 맞춤 — 이름을 바꾸거나 웹보드가 늘면 여기도 고치기 (자주 바뀌면 프로젝트 창에 체크 칸)
 const WEBBOARD=['hangame','로얄홀덤','모바일포커','PC포커','섯다','신맞고','클래식','로우바둑이'];
@@ -6272,9 +6276,9 @@ function uTable(title,first,rows,note=''){
 }
 // 프로젝트별 공수 = 웹보드 프로젝트들 · 웹보드 소계 · 비웹보드 프로젝트들 · 비웹보드 소계 · 합계. months = [{y,m}…] (한 달이면 월간, 여러 달이면 연간)
 function projTable(title,months,note){
-  const mm={}, q=[0,0,0,0,0];
+  const mm={}, q=[0,0,0,0,0,0];
   months.forEach(({y,m})=>{ Object.entries(projMMOf(y,m)).forEach(([id,v])=>{ const x=mm[id]=mm[id]||[0,0,0]; v.forEach((n,i)=>x[i]+=n); }); wbCostQty(y,m).forEach((n,i)=>q[i]+=n); });
-  const z=()=>[0,0,0,0,0], rows=[], tot={label:'합계',type:'sum',cnt:z(),real:0,adj:0,goal:null,q:null};
+  const z=()=>[0,0,0,0,0,0], rows=[], tot={label:'합계',type:'sum',cnt:z(),real:0,adj:0,goal:null,q:null};
   [['웹보드',true],['비웹보드',false]].forEach(([g,wb])=>{
     const ps=PROJECTS.filter(p=>mm[p.id]&&isWbProj(p.id)===wb); if(!ps.length) return;
     const sub={label:g+' 소계',type:'sub',cnt:z(),real:0,adj:0,goal:wb?0:null,q:wb?q:null};
@@ -6291,7 +6295,7 @@ function projTable(title,months,note){
 // 연간 월별 = 웹보드 달들 · 웹보드 소계 · 비웹보드 달들 · 비웹보드 소계 · 합계 — 프로젝트별 표와 같은 꼴, 첫 칸만 연월
 // (12-04 주인님 「연간에서 표 3개잖아 나눌필요있음?」 — 그 전엔 웹보드 월별 · 비웹보드 월별 표 따로). 웹보드·비웹보드를 한 줄로 합치진 않음: 금액이 웹보드에만 있어 차액이 틀어짐
 function monthTable(title,months,note){
-  const z=()=>[0,0,0,0,0], rows=[], tot={label:'합계',type:'sum',cnt:z(),real:0,adj:0,goal:null,q:null};
+  const z=()=>[0,0,0,0,0,0], rows=[], tot={label:'합계',type:'sum',cnt:z(),real:0,adj:0,goal:null,q:null};
   [['웹보드',true],['비웹보드',false]].forEach(([g,wb])=>{
     const sub={label:g+' 소계',type:'sub',cnt:z(),real:0,adj:0,goal:wb?0:null,q:wb?z():null};
     months.forEach(({y,m})=>{
@@ -6305,7 +6309,8 @@ function monthTable(title,months,note){
   return uTable(title,'연월',[...rows,tot],note);
 }
 // 임의 비용 단가(만원, 1set) — 12-03 주인님 마지막 표: 영상 510 · 배너 영상화 130 · 배너 130 · 배너+영상화 세트 200 · 인터렉티브(= 플레이어블) 150. 기타는 값 없음 → 안 셈
-const COSTS=[['배너',130],['영상',510],['배너 영상화',130],['인터렉티브',150],['배너+영상화 세트',200]];
+// 플레이어블 350 (12-11 주인님 「플레이어블 소재 견적은 한종당 350만원」) — 세트(4번) 자리를 안 바꾸려고 맨 끝에
+const COSTS=[['배너',130],['영상',510],['배너 영상화',130],['인터렉티브',150],['배너+영상화 세트',200],['플레이어블',350]];
 // 「웹보드 투입공수 대비」(임의 비용 − 투입 인건비)용 팀원별 월 MM 단가(만원). 직급 단가가 페이지 소스·팀 데이터로 새지 않게 코드에 두지 않고 관리자 브라우저(localStorage cd_mm)에만 둠
 // 넣는 법: 주소 끝에 #mm=팀원id:단가,팀원id:단가… 를 붙여 한 번 열면 저장하고 주소에서 지움 (값이 없으면 그 줄을 안 그림)
 // ponytail: 브라우저마다 한 번씩 넣어야 함 — 여러 기기에서 쓰게 되면 관리자 비번으로만 읽는 Supabase 값으로
@@ -6336,19 +6341,19 @@ const taskOf=r=>(/tasks\/(\d{10,})/.exec(r.text||'')||[])[1]||'';   // 메모 �
 function pairSets(q,pair){ Object.values(pair).forEach(([b,v])=>{ const s=Math.min(b,v); q[0]-=s; q[2]-=s; q[4]+=s; }); return q; }
 // 비용 칸 번호(COSTS 순서, 기타 = -1). 배너 영상화 = 종류가 영상이면서 제목에 「영상화」「모션화」 또는 「m」(모션화 줄임)
 // ponytail: 영상화는 제목 낱말로만 가름 — 자주 틀리면 일정 창에서 고르는 종류로 올리기
-function costKind(r,pid){ const k=rangeKind(r,pid); return k===3?-1 : k===2?3 : k===0?0 : r.kind===HWA||/영상화|모션화|^\s*m\s*$/i.test(r.rtitle||'')?2:1; }
+function costKind(r,pid){ const k=rangeKind(r,pid); return k===4?-1 : k===3?5 : k===2?3 : k===0?0 : r.kind===HWA||/영상화|모션화|^\s*m\s*$/i.test(r.rtitle||'')?2:1; }
 const costSum=q=>q.reduce((s,n,i)=>s+n*COSTS[i][1],0);
 // 맨 위 표 수량 칸 (12-03 주인님 「프로젝트 / 이미지/ 이미지 영상화/ 플레이어블 / 영상 / 기타 / 실공수 / 보정공수 / 제작비 총액 (임의 비용)」). tblCol = 비용 칸 번호 → 이 표의 칸
 // 머리글 이름 = 「이미지set」「이미지영상화set」「영상set」 (12-03 주인님 「이미지> 이미지set 이미지영상화 > 이미지영상화set 영상> 영상set 로 바꿔줘」 — 맨 위 표만, 일정 창 종류·통계는 그대로)
-const TBL_KINDS=['이미지set','이미지영상화set','인터렉티브','영상set','기타'], tblCol=ck=>ck<0?4:[0,3,1,2][ck];
+const TBL_KINDS=['이미지set','이미지영상화set','인터렉티브','플레이어블','영상set','기타'], tblCol=ck=>ck<0?5:[0,4,1,2,-1,3][ck];   // ck 4 = 세트(costKind 가 안 냄)
 const pctMM=p=>(p/100).toFixed(2);   // 실공수 표시: % → MM (100% = 1MM) — 12-03 주인님 「실공수 표시 1mm 단위로 적어줄래 헷갈려」. 계산은 그대로 %, 보여 줄 때만 바꿈. 숫자만(「mm 표시는 지워줘」)
 const manwon=n=>n?((n>=10000?Math.floor(n/10000)+'억 ':'')+(n%10000?(n%10000).toLocaleString()+'만':'')).trim()+'원':'-';
-const kindUnit=k=>k===3?'건':'종', tblUnit=k=>k===4?'건':'종', kindSum=c=>c.reduce((a,b)=>a+b,0);   // tblUnit = 5칸(TBL_KINDS) 표의 단위
-const kindText=c=>(c||[]).map((n,k)=>n?`${KINDS[k]} ${n}${kindUnit(k)}`:'').filter(Boolean).join(' · '); // "이미지 3종 · 영상 2종" (0 은 뺌)
+const kindUnit=k=>k===4?'건':'종', tblUnit=k=>k===5?'건':'종', kindSum=c=>c.reduce((a,b)=>a+b,0);   // tblUnit = 6칸(TBL_KINDS) 표의 단위
+const kindText=c=>(c||[]).map((n,k)=>n?`${kindLabel(k)} ${n}${kindUnit(k)}`:'').filter(Boolean).join(' · '); // "이미지 3종 · 영상 2종" (0 은 뺌)
 console.assert(rangeQty({rtitle:'2'})===2 && rangeQty({rtitle:'v+B3종'})===3 && rangeQty({rtitle:' V '})===0 && rangeQty({rtitle:'vip'})===1 && rangeQty({rtitle:'3초 드립니다'})===1 && rangeQty({rtitle:'영상화5'})===5 && rangeQty({rtitle:'슬롯2'})===1
-  && pctMM(455)==='4.55' && pctMM(90)==='0.90' && parseMM('a:7, b:9,c:x,d').a===7 && parseMM(' a:1, b:9').b===9 && Object.keys(parseMM('c:x,d')).length===0 && mmRate('없는id')===0 && costSum([1,1,1,1,1])===1120 && pairSets([6,0,3,0,0],{a:[6,3],b:[0,0]}).join()==='3,0,0,0,3' && taskOf({text:'<a href="https://x/tasks/1234567890123">'})==='1234567890123' && costKind({kind:'영상',rtitle:'영상화5'})===2 && costKind({kind:'영상',rtitle:'무협편'})===1 && costKind({kind:'이미지',rtitle:'배너화'})===0 && costKind({kind:'기타'})===-1 && tblCol(0)===0 && tblCol(2)===1 && tblCol(3)===2 && tblCol(1)===3 && tblCol(-1)===4 && manwon(20550)==='2억 550만원' && manwon(20000)==='2억원'
+  && pctMM(455)==='4.55' && pctMM(90)==='0.90' && parseMM('a:7, b:9,c:x,d').a===7 && parseMM(' a:1, b:9').b===9 && Object.keys(parseMM('c:x,d')).length===0 && mmRate('없는id')===0 && costSum([1,1,1,1,1])===1120 && pairSets([6,0,3,0,0],{a:[6,3],b:[0,0]}).join()==='3,0,0,0,3' && taskOf({text:'<a href="https://x/tasks/1234567890123">'})==='1234567890123' && costKind({kind:'영상',rtitle:'영상화5'})===2 && costKind({kind:'영상',rtitle:'무협편'})===1 && costKind({kind:'이미지',rtitle:'배너화'})===0 && costKind({kind:'기타'})===-1 && tblCol(0)===0 && tblCol(2)===1 && tblCol(3)===2 && tblCol(5)===3 && tblCol(1)===4 && tblCol(-1)===5 && costSum([0,0,0,0,0,2])===700 && manwon(20550)==='2억 550만원' && manwon(20000)==='2억원'
   && rangeKind({kind:'이미지영상화'})===1 && costKind({kind:'이미지영상화',rtitle:'섯다 5'})===2 && costKind({kind:'영상',rtitle:'섯다 5'})===1
-  && rangeKind({rtitle:'playable'})===2 && rangeKind({kind:'플레이어블'})===2 && rangeKind({kind:'인터렉티브'})===2 && rangeKind({rtitle:'인터렉티브 시안'})===2 && rangeKind({rtitle:'명장면 배너 영상화'})===1 && rangeKind({kind:'기타',rtitle:'영상'})===3, '소재 수량·종류 규칙');
+  && rangeKind({rtitle:'playable'})===3 && rangeKind({kind:'playable'})===3 && costKind({kind:'playable'})===5 && kindText([0,0,0,2,1])==='플레이어블 2종 · 기타 1건' && rangeKind({kind:'플레이어블'})===2 && rangeKind({kind:'인터렉티브'})===2 && rangeKind({rtitle:'인터렉티브 시안'})===2 && rangeKind({rtitle:'명장면 배너 영상화'})===1 && rangeKind({kind:'기타',rtitle:'영상'})===4, '소재 수량·종류 규칙');
 // 작업자별 · 프로젝트별 · 월간통계 · 연간통계 — 버튼 네 개 나란히 (12-04 주인님 「월간 통계 연간통계를 빼서 작업자별/ 프로젝트별/ 월간통계 /연간통계 이렇게 볼수잇게」 — 그 전엔 [통계] 안에 월간/연간)
 let _grmView = 'person'; // 'person' | 'proj' | 'month' | 'year'
 function setGrmView(v){
@@ -6364,7 +6369,7 @@ const ymOf=(y,m)=>`${y}-${String(m+1).padStart(2,'0')}`;
 function wbCostQty(y,m,pj){ return costQty(y,m,r=>isWbProj(r.projectId)&&(!pj||r.projectId===pj)); }
 const personCost=(y,m,pid)=>costSum(costQty(y,m,(r,t)=>t.personId===pid));
 function costQty(y,m,keep){
-  const w=getWeekdays(y,m), mS=dn(w[0].ds), mE=dn(w[w.length-1].ds), ym=ymOf(y,m), q=[0,0,0,0,0], pair={};
+  const w=getWeekdays(y,m), mS=dn(w[0].ds), mE=dn(w[w.length-1].ds), ym=ymOf(y,m), q=[0,0,0,0,0,0], pair={};
   tasks.forEach(t=>(ranges[t.id]||[]).forEach(r=>{
     const ck=costKind(r,t.personId);
     if(ck<0||!keep(r,t)||!(rangeKind(r,t.personId)===1 ? r.end.slice(0,7)===ym : dn(r.end)>=mS&&dn(r.start)<=mE)) return;
@@ -6424,7 +6429,7 @@ function renderGRM(){
     (ranges[task.id]||[]).forEach(r=>{
       const proj=r.projectId;
       const q=rangeQty(r), k=rangeKind(r,pid), ck=costKind(r,pid);
-      if(dn(r.end)>=mS&&dn(r.start)<=mE){ (projCnt[proj]=projCnt[proj]||[0,0,0,0])[k]+=q; (projTbl[proj]=projTbl[proj]||[0,0,0,0,0])[tblCol(ck)]+=q; (personCnt[pid]=personCnt[pid]||[[0,0,0,0],[0,0,0,0]])[isWbProj(proj)?0:1][k]+=q; }
+      if(dn(r.end)>=mS&&dn(r.start)<=mE){ (projCnt[proj]=projCnt[proj]||[0,0,0,0,0])[k]+=q; (projTbl[proj]=projTbl[proj]||[0,0,0,0,0,0])[tblCol(ck)]+=q; (personCnt[pid]=personCnt[pid]||[[0,0,0,0,0],[0,0,0,0,0]])[isWbProj(proj)?0:1][k]+=q; }
     });
   });
 
