@@ -823,7 +823,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1218-1</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1218-2</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6682,34 +6682,29 @@ function getProjAdj(projId){
   });
   return hasAny ? sum : null;
 }
-// 입력MM 검토 — 월간통계 [검토하기], 관리자만, 보고 있는 달 (12-18 주인님 「입력공수 입력했을때 이게 적절한지 검증 … 검토하기 버튼 넣어서」)
-// 사람마다: 입력MM 합 = 1.00(GRM 은 100% 채움) · 프로젝트마다: 일했는데 입력 0 / 일정 없는데 입력 / 투입과 0.30 이상 차이. 입력MM 셈은 작업자 카드와 같음(안 적은 프로젝트 = 투입 그대로)
-// ponytail: 0.30 은 어림 — 너무 많이·적게 걸리면 REV_GAP 만 고칠 것
-const REV_GAP=30;
-const revWhy=(r,v)=>r>=5&&v===0?'일했는데 입력 0':r===0&&v>0?'일정 없는데 입력':Math.abs(v-r)>=REV_GAP?'투입과 차이 큼':'';
-console.assert(revWhy(40,0)==='일했는데 입력 0'&&revWhy(0,20)==='일정 없는데 입력'&&revWhy(50,10)==='투입과 차이 큼'&&revWhy(50,30)===''&&revWhy(2,0)===''&&revWhy(0,0)==='','revWhy');
-function grmReviewIssues(y,m){
-  const wd=getWorkingDays(y,m), ppd=projPersonDaysOf(y,m), a=grmAdj?.[ymOf(y,m)]||{}, out=[];
-  grmPeople().forEach(p=>{
-    const real={}, adj=a[p.id]||{}, rows=[]; let sum=0, rsum=0;
-    Object.entries(ppd).forEach(([pj,pd])=>{ if(pd[p.id]) real[pj]=wd>0?pd[p.id]/wd*100:0; });
-    const worked=Object.keys(real).length>0;   // 일정 막대가 없는 사람(팀장 등)은 합계만 봄
-    [...new Set([...Object.keys(real),...Object.keys(adj)])].forEach(pj=>{
-      const r=real[pj]||0, v=adj[pj]??r, why=worked?revWhy(r,v):''; sum+=v; rsum+=r;
-      if(why) rows.push({p,pj,r,v,why});
-    });
-    if(Math.abs(sum-100)>0.5) out.push({p,pj:null,r:rsum,v:sum,why:sum>100?'합계 1.00 넘음':'합계 1.00 모자람'});
-    out.push(...rows);
-  });
-  return out;
+// 웹보드 과청구 검토 — 월간통계 [검토하기], 관리자만, 보고 있는 달 (12-18 주인님 「웹보드 입력MM과 외주환산비 비교했을때 어디에 과청구가 되었는지를 검토」)
+// 과청구 = 웹보드 프로젝트 내부 비용(입력MM × 단가) > 외주 환산비 — 프로젝트별 표의 차액이 − 인 줄과 같은 셈(projMMOf · wbCostQty)
+// 줄일 입력MM = 과청구 ÷ 그 프로젝트 1% 당 평균 단가, 위로 올림(GRM 은 % 단위). 올려 적은 사람 = 그 프로젝트에 투입보다 입력을 많이 적은 사람
+// ponytail: 평균 단가로 어림 — 누구 입력을 줄이느냐(직급)에 따라 조금 달라짐
+const cutPct=(over,goal,adj)=>adj>0&&goal>0?Math.ceil(over/(goal/adj)):0;
+console.assert(cutPct(56,1606,130)===5&&cutPct(2,1282,120)===1&&cutPct(10,0,0)===0,'cutPct');
+function grmOverbill(y,m){
+  const pm=projMMOf(y,m), wd=getWorkingDays(y,m), ppd=projPersonDaysOf(y,m), a=grmAdj?.[ymOf(y,m)]||{};
+  return PROJECTS.filter(p=>isWbProj(p.id)&&pm[p.id]).map(p=>{
+    const [real,adj,goal]=pm[p.id], cost=costSum(wbCostQty(y,m,p.id)), over=Math.round(goal-cost);
+    const ups=grmPeople().map(q=>{ const v=a[q.id]?.[p.id], r=wd>0?(ppd[p.id]?.[q.id]||0)/wd*100:0; return v!=null&&v-r>=1?`${q.name} +${pctMM(v-r)}`:''; }).filter(Boolean);
+    return {p,real,adj,goal,cost,over,cut:cutPct(over,goal,adj),ups};
+  }).filter(x=>x.over>0).sort((a,b)=>b.over-a.over);
 }
 function grmReview(){
   const box=document.getElementById('grm-review'); if(!box) return;
-  const xs=grmReviewIssues(CY,CM);
-  box.innerHTML=xs.length?`${uTitle(`확인할 것 ${xs.length}건`)}<div style="overflow-x:auto;margin-bottom:20px"><table style="${T_TABLE}">
-      <thead><tr style="${T_HEAD}">${tTh('팀원',true)}${tTh('프로젝트')}${tTh('투입MM',0,DIV)}${tTh('입력MM',0,SAME_BG)}${tTh('확인')}</tr></thead>
-      <tbody>${xs.map(x=>`<tr style="${T_ROW}">${tTd(personCell(x.p),true)}${tTd(x.pj?projCell(getProj(x.pj)):'합계')}${tTd(pctMM(x.r),0,0,DIV)}${tTd(pctMM(x.v),0,0,SAME_BG)}${tTd(`<span style="color:#e53e3e">${x.why}</span>`)}</tr>`).join('')}</tbody></table></div>`
-    :`<div style="font-size:14px;font-weight:700;color:var(--tx2);margin-bottom:20px">문제 없음</div>`;
+  const msg=(t,c)=>`<div style="font-size:14px;font-weight:700;color:${c};margin-bottom:20px">${t}</div>`;
+  if(!Object.keys(MM_RATE).length){ box.innerHTML=msg('단가 없음','#e53e3e'); return; }   // 내부 비용을 못 셈 → 과청구도 못 봄
+  const xs=grmOverbill(CY,CM);
+  box.innerHTML=xs.length?`${uTitle(`웹보드 과청구 ${xs.length}건`)}<div style="overflow-x:auto;margin-bottom:20px"><table style="${T_TABLE}">
+      <thead><tr style="${T_HEAD}">${tTh('프로젝트',true)}${tTh('외주 환산비')}${tTh('투입MM',0,DIV)}${tTh('입력MM',0,SAME_BG)}${tTh('내부 비용',0,SAME_BG)}${tTh('차액')}${tTh('줄일 입력MM')}${tTh('올려 적은 사람')}</tr></thead>
+      <tbody>${xs.map(x=>`<tr style="${T_ROW}">${tTd(projCell(x.p),true)}${tTd(manwon(x.cost))}${tTd(pctMM(x.real),0,0,DIV)}${tTd(pctMM(x.adj),0,0,SAME_BG)}${tTd(manwon(Math.round(x.goal)),0,0,SAME_BG)}${tTd(`<span style="color:#3182F6">-${manwon(x.over)}</span>`)}${tTd(pctMM(x.cut))}${tTd(x.ups.join(' · ')||'-')}</tr>`).join('')}</tbody></table></div>`
+    :msg('과청구 없음','var(--tx2)');
 }
 
 
