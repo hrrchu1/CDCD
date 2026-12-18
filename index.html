@@ -86,8 +86,6 @@ body{font-family:'Pretendard',sans-serif;background:var(--bg);color:var(--tx);mi
 
 
 /* ── DATE MEMO ── */
-.hd-name{display:none!important}
-th.cd.holiday:hover .hd-name{display:block!important}
 th.cd{cursor:default;position:relative}
 th.cd:hover{background:rgba(23,23,23,.03)}
 .dm-bar-wrap{position:absolute;bottom:2px;left:2px;right:2px;display:flex;gap:1px;height:3px}
@@ -177,7 +175,6 @@ th.cd.today .dn{color:#171717;background:var(--key);border-radius:50%;width:24px
 th.cd.holiday .dn{color:#9a9a9a}
 th.cd.holiday .dl{color:#9a9a9a}
 th.cd.holiday{position:relative}
-.hd-name{display:block;font-size:15px;color:#e53e3e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:36px;margin:0 auto;line-height:1.2}
 td.cell.holiday-cell{background:#fbfbfb}
 td.cell.holiday-cell.empty{cursor:not-allowed!important}
 td.cell.holiday-cell div:has(>.bf){filter:opacity(.35)} /* 연휴 칸 바 흐리게 — 인라인 opacity/brightness와 곱해짐 */
@@ -823,7 +820,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1218-7</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1218-8</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -4904,7 +4901,6 @@ function renderTable(){
       ${isMonthStart?`<span style="font-size:15px;color:var(--acc);font-weight:700;display:block;line-height:1;margin-bottom:4px">${M2[+ds.slice(5,7)-1]}월</span>`:''}
       <span class="dn">${d}</span>
       <span class="dl">${DAY[dow]}</span>
-      ${isHol&&!isCustomHol?`<span class="hd-name">${hname}</span>`:''}
       ${dateProjs.length?`<div class="dm-bar-wrap">${dateProjs.slice(0,5).map(c=>`<div class="dm-bar" style="background:${c}"></div>`).join('')}</div>`:''}
       ${hasMemo&&!dateProjs.length?`<div class="dm-bar-wrap"><div class="dm-bar" style="background:var(--acc)"></div></div>`:''}
     </th>`;
@@ -6330,9 +6326,11 @@ function planMoves(gaps,ps){
   console.assert(x.have.A===40&&x.have.B===13&&x.have.C===7&&g.A>=0&&g.B>=0 && y.have.A===20&&y.have.B===10&&g2.A===0,'planMoves'); }
 // [입력요청하기] → 이 PC 의 크링이(두레이 중계소 127.0.0.1:9440)가 마디팀 단체방에 「🤖공수입력해주세요」 (12-18 주인님) — 방·글은 크링이 쪽에 고정
 // 크링이가 꺼져 있거나 크링이 없는 PC·브라우저가 로컬 접근을 막으면 못 보냄
+// 같이 보내는 것 = 팀장(주인님) 보고 있는 달 입력MM {프로젝트 이름: %} → 크링이가 주인님 공수 입력창에 채움(저장은 주인님) (12-18 주인님 「내 컴퓨터에서는 … 공수 입력창 열어서 항목에 입력해줄래」)
 async function grmAsk(){
-  if(!_isAdmin||!confirm('마디팀 단체방에 「공수입력해주세요」 보낼까요?')) return;
-  try{ const r=await fetch('http://127.0.0.1:9440/cdcd/grm-ask',{method:'POST'}); if(!r.ok) throw new Error((await r.json().catch(()=>null))?.header?.resultMessage||r.status); }
+  if(!_isAdmin||!confirm('마디팀 단체방에 「공수입력해주세요」 보내고 내 GRM 공수를 채울까요?')) return;
+  const me=getPeople().find(p=>p.role==='팀장'), items=Object.entries(grmAdj?.[grmYM()]?.[me?.id]||{}).map(([pj,v])=>({name:PROJECTS.find(p=>p.id===pj)?.name,pct:Math.round(v)})).filter(x=>x.name&&x.pct>0);
+  try{ const r=await fetch('http://127.0.0.1:9440/cdcd/grm-ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ym:grmYM(),items})}); if(!r.ok) throw new Error((await r.json().catch(()=>null))?.header?.resultMessage||r.status); }
   catch(e){ showToast(`못 보냈어요 — ${e instanceof TypeError?'크링이 연결 안 됨':e.message}`,'error'); }
 }
 function grmApplyShift(){
