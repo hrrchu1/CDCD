@@ -823,7 +823,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1218-4</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1218-5</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6305,7 +6305,7 @@ function reviewCol(rows){
   if(!_grmReview||!_isAdmin||!Object.keys(MM_RATE).length) return null;
   const wr=rows.filter(r=>r.wb), C=wr.reduce((s,r)=>s+costSum(r.q),0), G=wr.reduce((s,r)=>s+r.goal,0), A=wr.reduce((s,r)=>s+r.adj,0), R=C>0?G/C:0, d={};
   wr.forEach(r=>{ d[r.pid]=mmShift(costSum(r.q),r.goal,r.adj,R,A>0?G/A:0); });
-  return {head:'공수 조정', cell:r=>r.wb?(Math.abs(d[r.pid])>=0.5?`공수 ${d[r.pid]>0?'+':'-'}${pctMM(Math.abs(d[r.pid]))} 조정 필요`:'-'):r.type==='sub'&&r.goal!=null&&C>0?`청구율 ${Math.round(R*100)}% 기준`:''};
+  return {head:'공수 조정', cell:r=>r.wb?(Math.abs(d[r.pid])>=0.5?`${d[r.pid]>0?'+':'-'}${pctMM(Math.abs(d[r.pid]))} 조정 필요`:'-'):r.type==='sub'&&r.goal!=null&&C>0?`청구율 ${Math.round(R*100)}% 기준`:''};
 }
 // 연간 월별 = 웹보드 달들 · 웹보드 소계 · 비웹보드 달들 · 비웹보드 소계 · 합계 — 프로젝트별 표와 같은 꼴, 첫 칸만 연월
 // (12-04 주인님 「연간에서 표 3개잖아 나눌필요있음?」 — 그 전엔 웹보드 월별 · 비웹보드 월별 표 따로). 웹보드·비웹보드를 한 줄로 합치진 않음: 금액이 웹보드에만 있어 차액이 틀어짐
