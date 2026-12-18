@@ -823,7 +823,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1211-1</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1218-1</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -3731,7 +3731,9 @@ function renderStatsMonth(schedCount, workDays, leaveDays, leaveCount, rows, M2b
         <span style="font-size:18px;font-weight:700;color:var(--tx)">${workDays}</span>
         <span style="font-size:13px;color:var(--tx3)">총 영업일</span>
       </div>
+      ${_isAdmin?`<button class="grm-vbtn" onclick="grmReview()">검토하기</button>`:''}
     </div>
+    <div id="grm-review"></div>
     ${projTbl}
     ${uTitle(`${CY}년 ${CM+1}월 팀원별 제작물`)}<table style="${T_TABLE}">
       <thead><tr style="${T_HEAD}">${tTh('순위',true)}${tTh('팀원')}${TBL_KINDS.map(k=>tTh(k)).join('')}${_isAdmin?tTh('외주 환산비',0,'width:110px;'):''}</tr></thead>
@@ -6679,6 +6681,35 @@ function getProjAdj(projId){
     if(v!=null){ sum+=v; hasAny=true; }
   });
   return hasAny ? sum : null;
+}
+// 입력MM 검토 — 월간통계 [검토하기], 관리자만, 보고 있는 달 (12-18 주인님 「입력공수 입력했을때 이게 적절한지 검증 … 검토하기 버튼 넣어서」)
+// 사람마다: 입력MM 합 = 1.00(GRM 은 100% 채움) · 프로젝트마다: 일했는데 입력 0 / 일정 없는데 입력 / 투입과 0.30 이상 차이. 입력MM 셈은 작업자 카드와 같음(안 적은 프로젝트 = 투입 그대로)
+// ponytail: 0.30 은 어림 — 너무 많이·적게 걸리면 REV_GAP 만 고칠 것
+const REV_GAP=30;
+const revWhy=(r,v)=>r>=5&&v===0?'일했는데 입력 0':r===0&&v>0?'일정 없는데 입력':Math.abs(v-r)>=REV_GAP?'투입과 차이 큼':'';
+console.assert(revWhy(40,0)==='일했는데 입력 0'&&revWhy(0,20)==='일정 없는데 입력'&&revWhy(50,10)==='투입과 차이 큼'&&revWhy(50,30)===''&&revWhy(2,0)===''&&revWhy(0,0)==='','revWhy');
+function grmReviewIssues(y,m){
+  const wd=getWorkingDays(y,m), ppd=projPersonDaysOf(y,m), a=grmAdj?.[ymOf(y,m)]||{}, out=[];
+  grmPeople().forEach(p=>{
+    const real={}, adj=a[p.id]||{}, rows=[]; let sum=0, rsum=0;
+    Object.entries(ppd).forEach(([pj,pd])=>{ if(pd[p.id]) real[pj]=wd>0?pd[p.id]/wd*100:0; });
+    const worked=Object.keys(real).length>0;   // 일정 막대가 없는 사람(팀장 등)은 합계만 봄
+    [...new Set([...Object.keys(real),...Object.keys(adj)])].forEach(pj=>{
+      const r=real[pj]||0, v=adj[pj]??r, why=worked?revWhy(r,v):''; sum+=v; rsum+=r;
+      if(why) rows.push({p,pj,r,v,why});
+    });
+    if(Math.abs(sum-100)>0.5) out.push({p,pj:null,r:rsum,v:sum,why:sum>100?'합계 1.00 넘음':'합계 1.00 모자람'});
+    out.push(...rows);
+  });
+  return out;
+}
+function grmReview(){
+  const box=document.getElementById('grm-review'); if(!box) return;
+  const xs=grmReviewIssues(CY,CM);
+  box.innerHTML=xs.length?`${uTitle(`확인할 것 ${xs.length}건`)}<div style="overflow-x:auto;margin-bottom:20px"><table style="${T_TABLE}">
+      <thead><tr style="${T_HEAD}">${tTh('팀원',true)}${tTh('프로젝트')}${tTh('투입MM',0,DIV)}${tTh('입력MM',0,SAME_BG)}${tTh('확인')}</tr></thead>
+      <tbody>${xs.map(x=>`<tr style="${T_ROW}">${tTd(personCell(x.p),true)}${tTd(x.pj?projCell(getProj(x.pj)):'합계')}${tTd(pctMM(x.r),0,0,DIV)}${tTd(pctMM(x.v),0,0,SAME_BG)}${tTd(`<span style="color:#e53e3e">${x.why}</span>`)}</tr>`).join('')}</tbody></table></div>`
+    :`<div style="font-size:14px;font-weight:700;color:var(--tx2);margin-bottom:20px">문제 없음</div>`;
 }
 
 
