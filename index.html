@@ -823,7 +823,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1218-6</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1218-7</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -3731,7 +3731,7 @@ function renderStatsMonth(schedCount, workDays, leaveDays, leaveCount, rows, M2b
         <span style="font-size:18px;font-weight:700;color:var(--tx)">${workDays}</span>
         <span style="font-size:13px;color:var(--tx3)">총 영업일</span>
       </div>
-      ${_isAdmin?`<button class="grm-vbtn${_grmReview?' active':''}" onclick="_grmReview=!_grmReview;renderGRM()">검토하기</button>`:''}
+      ${_isAdmin?`<button class="grm-vbtn${_grmReview?' active':''}" onclick="_grmReview=!_grmReview;renderGRM()">검토하기</button><button class="grm-vbtn" onclick="grmAsk()">입력요청하기</button>`:''}
     </div>
     ${projTbl}
     ${uTitle(`${CY}년 ${CM+1}월 팀원별 제작물`)}<table style="${T_TABLE}">
@@ -6328,6 +6328,13 @@ function planMoves(gaps,ps){
 { const g={A:-100,B:35,C:1000}, x={rate:1000,have:{A:50,B:10},real:{A:50,B:10}}, y={rate:1000,have:{A:30},real:{A:10}}, g2={A:-100,B:300};
   planMoves(g,[x]); planMoves(g2,[{rate:1000,have:{A:50},real:{A:50}},y]);
   console.assert(x.have.A===40&&x.have.B===13&&x.have.C===7&&g.A>=0&&g.B>=0 && y.have.A===20&&y.have.B===10&&g2.A===0,'planMoves'); }
+// [입력요청하기] → 이 PC 의 크링이(두레이 중계소 127.0.0.1:9440)가 마디팀 단체방에 「🤖공수입력해주세요」 (12-18 주인님) — 방·글은 크링이 쪽에 고정
+// 크링이가 꺼져 있거나 크링이 없는 PC·브라우저가 로컬 접근을 막으면 못 보냄
+async function grmAsk(){
+  if(!_isAdmin||!confirm('마디팀 단체방에 「공수입력해주세요」 보낼까요?')) return;
+  try{ const r=await fetch('http://127.0.0.1:9440/cdcd/grm-ask',{method:'POST'}); if(!r.ok) throw new Error((await r.json().catch(()=>null))?.header?.resultMessage||r.status); }
+  catch(e){ showToast(`못 보냈어요 — ${e instanceof TypeError?'크링이 연결 안 됨':e.message}`,'error'); }
+}
 function grmApplyShift(){
   if(!_isAdmin) return;
   const pm=projMMOf(CY,CM), wd=getWorkingDays(CY,CM), ppd=projPersonDaysOf(CY,CM), ym=ymOf(CY,CM);
