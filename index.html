@@ -823,7 +823,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1218-5</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1218-6</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6305,7 +6305,43 @@ function reviewCol(rows){
   if(!_grmReview||!_isAdmin||!Object.keys(MM_RATE).length) return null;
   const wr=rows.filter(r=>r.wb), C=wr.reduce((s,r)=>s+costSum(r.q),0), G=wr.reduce((s,r)=>s+r.goal,0), A=wr.reduce((s,r)=>s+r.adj,0), R=C>0?G/C:0, d={};
   wr.forEach(r=>{ d[r.pid]=mmShift(costSum(r.q),r.goal,r.adj,R,A>0?G/A:0); });
-  return {head:'공수 조정', cell:r=>r.wb?(Math.abs(d[r.pid])>=0.5?`${d[r.pid]>0?'+':'-'}${pctMM(Math.abs(d[r.pid]))} 조정 필요`:'-'):r.type==='sub'&&r.goal!=null&&C>0?`청구율 ${Math.round(R*100)}% 기준`:''};
+  return {head:`공수 조정 <button class="grm-vbtn" style="font-size:12px;padding:2px 8px;margin-left:6px" onclick="grmApplyShift()">조정하기</button>`, cell:r=>r.wb?(Math.abs(d[r.pid])>=2?`${d[r.pid]>0?'+':'-'}${pctMM(Math.abs(d[r.pid]))} 조정 필요`:'-'):r.type==='sub'&&r.goal!=null&&C>0?`청구율 ${Math.round(R*100)}% 기준`:''};
+}
+// [조정하기] = 「공수 조정」 을 실제 입력MM 칸에 넣음 (12-18 주인님 「공수 조정 옆에 버튼 넣어서 조정하기 누르면 자동으로 고쳐지게」)
+// 입력MM 은 사람×프로젝트 칸이라 프로젝트 ± 를 사람에게 나눔: 줄여야 하는 웹보드 프로젝트의 입력을 같은 사람의 늘려야 하는 웹보드 프로젝트로 옮김 → 사람마다 합은 그대로
+// 사람은 투입보다 올려 적은 몫부터 되돌리고 그다음 나머지 · 받는 곳은 그 사람이 이미 입력한 곳 먼저, 그다음 많이 늘려야 하는 곳. % 는 정수(GRM 칸) — 빼는 쪽 올림 · 받는 쪽 내림
+// gaps = {프로젝트: 목표 내부 비용 − 지금 내부 비용(만원)} · ps = [{rate:만원/MM, have:{프로젝트:%}, real:{프로젝트:투입%}}] — 둘 다 그 자리에서 고침
+// ponytail: 탐욕 배정이라 옮기는 칸 수가 최소라는 보장은 없음 · 안 적은 칸(투입 그대로)은 정수로 반올림해서 옮겨 몇 만원 남을 수 있음
+function planMoves(gaps,ps){
+  Object.keys(gaps).filter(pj=>gaps[pj]<0).sort((u,v)=>gaps[u]-gaps[v]).forEach(src=>{
+    const ex=p=>(p.have[src]||0)-Math.round(p.real[src]||0), order=ps.filter(p=>p.rate>0&&p.have[src]>0).sort((u,v)=>ex(v)-ex(u));
+    [true,false].forEach(onlyEx=>order.forEach(p=>{
+      const r=p.rate/100;
+      Object.keys(gaps).filter(pj=>gaps[pj]>0).sort((u,v)=>(p.have[v]>0)-(p.have[u]>0)||gaps[v]-gaps[u]).forEach(dst=>{
+        const n=gaps[src]<0?Math.min(Math.ceil(-gaps[src]/r),Math.floor(gaps[dst]/r),onlyEx?ex(p):p.have[src]):0;
+        if(n<1) return;
+        p.have[src]-=n; p.have[dst]=(p.have[dst]||0)+n; gaps[src]+=n*r; gaps[dst]-=n*r;
+      });
+    }));
+  });
+}
+{ const g={A:-100,B:35,C:1000}, x={rate:1000,have:{A:50,B:10},real:{A:50,B:10}}, y={rate:1000,have:{A:30},real:{A:10}}, g2={A:-100,B:300};
+  planMoves(g,[x]); planMoves(g2,[{rate:1000,have:{A:50},real:{A:50}},y]);
+  console.assert(x.have.A===40&&x.have.B===13&&x.have.C===7&&g.A>=0&&g.B>=0 && y.have.A===20&&y.have.B===10&&g2.A===0,'planMoves'); }
+function grmApplyShift(){
+  if(!_isAdmin) return;
+  const pm=projMMOf(CY,CM), wd=getWorkingDays(CY,CM), ppd=projPersonDaysOf(CY,CM), ym=ymOf(CY,CM);
+  const ids=PROJECTS.filter(p=>isWbProj(p.id)&&pm[p.id]).map(p=>p.id), cost=Object.fromEntries(ids.map(id=>[id,costSum(wbCostQty(CY,CM,id))]));
+  const C=ids.reduce((s,id)=>s+cost[id],0), R=C>0?ids.reduce((s,id)=>s+pm[id][2],0)/C:0; if(!C) return;
+  const gaps=Object.fromEntries(ids.map(id=>[id,cost[id]*R-pm[id][2]]));   // reviewCol 과 같은 R
+  const ps=grmPeople().map(q=>{ const real={}, have={};
+    ids.forEach(pj=>{ real[pj]=wd>0?(ppd[pj]?.[q.id]||0)/wd*100:0; const v=Math.round(grmAdj?.[ym]?.[q.id]?.[pj]??real[pj]); if(v) have[pj]=v; });
+    return {id:q.id,rate:mmRate(q.id),real,have,was:{...have}}; });
+  planMoves(gaps,ps);
+  const ch=ps.flatMap(p=>ids.filter(pj=>(p.have[pj]||0)!==(p.was[pj]||0)).map(pj=>[p.id,pj,p.have[pj]||0]));
+  if(!ch.length||!confirm(`${CY}년 ${CM+1}월 웹보드 입력MM ${ch.length}칸을 바꿀까요?`)) return;
+  ch.forEach(([pid,pj,v])=>{ ((grmAdj[ym]=grmAdj[ym]||{})[pid]=grmAdj[ym][pid]||{})[pj]=v; });   // 0 도 적음 — 비워 두면 투입 그대로가 됨
+  fbPush(); renderGRM();
 }
 // 연간 월별 = 웹보드 달들 · 웹보드 소계 · 비웹보드 달들 · 비웹보드 소계 · 합계 — 프로젝트별 표와 같은 꼴, 첫 칸만 연월
 // (12-04 주인님 「연간에서 표 3개잖아 나눌필요있음?」 — 그 전엔 웹보드 월별 · 비웹보드 월별 표 따로). 웹보드·비웹보드를 한 줄로 합치진 않음: 금액이 웹보드에만 있어 차액이 틀어짐
