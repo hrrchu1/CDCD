@@ -820,7 +820,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1218-10</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1218-11</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -3761,7 +3761,7 @@ function renderStatsYear(people, M2b){
         <span style="font-size:13px;color:var(--tx3)">총 영업일</span>
       </div>
     </div>
-    ${monthTable(`${CY}년 월별`,YM,_isAdmin?U_NOTE:'')}${projTable(`${CY}년 프로젝트별`,YM)}
+    ${projTable(`${CY}년 프로젝트별`,YM)}${monthTable(`${CY}년 월별`,YM,_isAdmin?U_NOTE:'')}
     ${uTitle(`${CY}년 팀원별 제작물`)}<div style="overflow-x:auto"><table style="${T_TABLE}">
     <thead><tr style="${T_HEAD}">${tTh('순위',true)}${tTh('팀원')}${M2b.slice(2).map(m=>tTh(m)).join('')}${tTh('합계')}${_isAdmin?tTh('외주 환산비',0,'width:110px;'):''}</tr></thead>
     <tbody>
