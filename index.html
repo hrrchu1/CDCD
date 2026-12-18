@@ -823,7 +823,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1218-3</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1218-4</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -3731,9 +3731,8 @@ function renderStatsMonth(schedCount, workDays, leaveDays, leaveCount, rows, M2b
         <span style="font-size:18px;font-weight:700;color:var(--tx)">${workDays}</span>
         <span style="font-size:13px;color:var(--tx3)">총 영업일</span>
       </div>
-      ${_isAdmin?`<button class="grm-vbtn" onclick="grmReview()">검토하기</button>`:''}
+      ${_isAdmin?`<button class="grm-vbtn${_grmReview?' active':''}" onclick="_grmReview=!_grmReview;renderGRM()">검토하기</button>`:''}
     </div>
-    <div id="grm-review"></div>
     ${projTbl}
     ${uTitle(`${CY}년 ${CM+1}월 팀원별 제작물`)}<table style="${T_TABLE}">
       <thead><tr style="${T_HEAD}">${tTh('순위',true)}${tTh('팀원')}${TBL_KINDS.map(k=>tTh(k)).join('')}${_isAdmin?tTh('외주 환산비',0,'width:110px;'):''}</tr></thead>
@@ -6261,16 +6260,17 @@ const uTitle=t=>`<div style="font-size:14px;font-weight:700;color:var(--tx2);mar
 const projCell=p=>`<span style="display:inline-flex;align-items:center;gap:8px"><span style="width:8px;height:8px;border-radius:2px;background:${p.bar};display:inline-block"></span>${p.name}</span>`;
 const U_SUB='background:var(--acc);--tx:var(--bg);--tx2:var(--bg);--tx3:color-mix(in srgb,var(--bg) 55%,transparent)';
 // 판정(이득/손실) 칸은 뺌 — 표·설명 줄 둘 다 (12-04 주인님 「판정줄은 다 지워주라 상세설명에서도 지워줘 누가 이득인지 손실인지 애매해서」)
-function uTable(title,first,rows,note=''){
+// extra = {head, cell(r)} 맨 오른쪽 칸 하나 더 (월간통계 [검토하기] 의 공수 조정)
+function uTable(title,first,rows,note='',extra=null){
   const has=Object.keys(MM_RATE).length>0, W='width:78px;', WM='width:110px;';
-  const head=[[first,'width:130px;'],...TBL_KINDS.map(k=>[k,W]),...(_isAdmin?[['외주 환산비',WM]]:[]),['투입MM',DIV+W],['입력MM',SAME_BG+W],...(_isAdmin?[['내부 비용',SAME_BG+WM],['차액',WM]]:[])];
+  const head=[[first,'width:130px;'],...TBL_KINDS.map(k=>[k,W]),...(_isAdmin?[['외주 환산비',WM]]:[]),['투입MM',DIV+W],['입력MM',SAME_BG+W],...(_isAdmin?[['내부 비용',SAME_BG+WM],['차액',WM]]:[]),...(extra?[[extra.head,'']]:[])];
   const tr=r=>{
     const cost=r.q?costSum(r.q):null, na=r.goal!=null&&!has, d=cost!=null&&r.goal!=null&&has?Math.round(cost-r.goal):null;
     const pm=v=>d?`<span style="color:${d>0?'#F04452':'#3182F6'}">${v}</span>`:v;
     const money=!_isAdmin?['','']:[
       tTd(cost==null?'':`<span title="${COSTS.map(([n,p],i)=>r.q[i]?`${n} ${r.q[i]} × ${p}만`:'').filter(Boolean).join(' + ')}">${manwon(cost)}</span>`),
       tTd(r.goal==null?'':na?'-':manwon(Math.round(r.goal)),0,0,SAME_BG)+tTd(na?'-':d==null?'':pm((d>0?'+':d<0?'-':'')+manwon(Math.abs(d))))];
-    return `<tr style="${r.type==='sum'?T_SUM:r.type==='sub'?U_SUB:T_ROW}">${tTd(r.label,true)}${r.cnt.map((n,k)=>tTd(n?n+tblUnit(k):'-')).join('')}${money[0]}${tTd(pctMM(r.real),0,0,DIV)}${tTd(pctMM(r.adj),0,0,SAME_BG)}${money[1]}</tr>`;
+    return `<tr style="${r.type==='sum'?T_SUM:r.type==='sub'?U_SUB:T_ROW}">${tTd(r.label,true)}${r.cnt.map((n,k)=>tTd(n?n+tblUnit(k):'-')).join('')}${money[0]}${tTd(pctMM(r.real),0,0,DIV)}${tTd(pctMM(r.adj),0,0,SAME_BG)}${money[1]}${extra?tTd(extra.cell(r)):''}</tr>`;
   };
   return `${uTitle(title)}<div style="overflow-x:auto;margin-bottom:${note?6:20}px"><table style="${T_TABLE}">
       <thead><tr style="${T_HEAD}">${head.map(([h,st],i)=>tTh(h,i===0,st)).join('')}</tr></thead>
@@ -6287,12 +6287,25 @@ function projTable(title,months,note){
     ps.forEach(p=>{
       const [real,adj,goal]=mm[p.id], cnt=months.reduce((a,{y,m})=>monthKindQty(y,m,null,r=>r.projectId===p.id).map((n,k)=>a[k]+n),z());
       // 웹보드 프로젝트 줄도 외주 환산비 · 차액 · 판정 채움 (12-04 주인님 「프로젝트별에서도 웹보드는 외주환산비와 차액 판정 다 채워줄래?」 — 그 전엔 소계 줄에만)
-      rows.push({label:projCell(p),cnt,real,adj,goal:wb?goal:null,q:wb?months.reduce((a,{y,m})=>wbCostQty(y,m,p.id).map((n,i)=>a[i]+n),z()):null});
+      rows.push({pid:p.id,wb,label:projCell(p),cnt,real,adj,goal:wb?goal:null,q:wb?months.reduce((a,{y,m})=>wbCostQty(y,m,p.id).map((n,i)=>a[i]+n),z()):null});
       [sub,tot].forEach(t=>{ cnt.forEach((n,k)=>t.cnt[k]+=n); t.real+=real; t.adj+=adj; }); if(wb) sub.goal+=goal;
     });
     rows.push(sub);
   });
-  return rows.length ? uTable(title,'프로젝트',[...rows,tot],note) : '';
+  return rows.length ? uTable(title,'프로젝트',[...rows,tot],note,months.length===1?reviewCol(rows):null) : '';
+}
+// 월간통계 [검토하기] = 프로젝트별 표 맨 오른쪽 「공수 조정」 칸 (12-18 주인님 「공수 조정 제안은 그냥 프로젝트별 표 맨 오른쪽에 로얄홀덤 공수 -0.04 조정 필요 이런식으로」)
+// 기준 = 웹보드 청구율(내부 비용 ÷ 외주 환산비)을 프로젝트마다 같게 — 웹보드 전체 청구율 R 에 맞춤 (주인님 「덜청구 된 애들끼리도 … 편차가 있어서」)
+// 조정 % = (외주 환산비 × R − 내부 비용) ÷ 그 프로젝트 1% 당 내부 비용(입력이 없으면 웹보드 평균). 웹보드 합계 금액은 그대로 — 웹보드 프로젝트끼리 옮기는 셈
+// ponytail: 영상 금액은 끝나는 달에만 들어가 달마다 청구율이 출렁임 — 월 단위로 맞추면 영상 작업 중인 달엔 빼라고 나옴. 누적 기준이 필요하면 연간 프로젝트별 표에 같은 칸
+let _grmReview=false;
+const mmShift=(cost,goal,adj,R,avg)=>{ const per=goal>0&&adj>0?goal/adj:avg; return per>0?(cost*R-goal)/per:0; };
+console.assert(Math.round(mmShift(1550,1606,130,8240/13020,0))===-51&&Math.round(mmShift(130,248,20,8240/13020,0))===-13&&mmShift(100,0,0,.5,10)===5&&mmShift(0,0,0,.6,0)===0,'mmShift');
+function reviewCol(rows){
+  if(!_grmReview||!_isAdmin||!Object.keys(MM_RATE).length) return null;
+  const wr=rows.filter(r=>r.wb), C=wr.reduce((s,r)=>s+costSum(r.q),0), G=wr.reduce((s,r)=>s+r.goal,0), A=wr.reduce((s,r)=>s+r.adj,0), R=C>0?G/C:0, d={};
+  wr.forEach(r=>{ d[r.pid]=mmShift(costSum(r.q),r.goal,r.adj,R,A>0?G/A:0); });
+  return {head:'공수 조정', cell:r=>r.wb?(Math.abs(d[r.pid])>=0.5?`공수 ${d[r.pid]>0?'+':'-'}${pctMM(Math.abs(d[r.pid]))} 조정 필요`:'-'):r.type==='sub'&&r.goal!=null&&C>0?`청구율 ${Math.round(R*100)}% 기준`:''};
 }
 // 연간 월별 = 웹보드 달들 · 웹보드 소계 · 비웹보드 달들 · 비웹보드 소계 · 합계 — 프로젝트별 표와 같은 꼴, 첫 칸만 연월
 // (12-04 주인님 「연간에서 표 3개잖아 나눌필요있음?」 — 그 전엔 웹보드 월별 · 비웹보드 월별 표 따로). 웹보드·비웹보드를 한 줄로 합치진 않음: 금액이 웹보드에만 있어 차액이 틀어짐
@@ -6681,69 +6694,6 @@ function getProjAdj(projId){
     if(v!=null){ sum+=v; hasAny=true; }
   });
   return hasAny ? sum : null;
-}
-// 웹보드 과청구 검토 — 월간통계 [검토하기], 관리자만, 보고 있는 달 (12-18 주인님 「웹보드 입력MM과 외주환산비 비교했을때 어디에 과청구가 되었는지를 검토」)
-// 과청구 = 웹보드 프로젝트 내부 비용(입력MM × 단가) > 외주 환산비 — 프로젝트별 표의 차액이 − 인 줄과 같은 셈(projMMOf · wbCostQty)
-// 올려 적은 사람 = 그 프로젝트에 투입보다 입력을 많이 적은 사람
-function grmOverbill(y,m){
-  const pm=projMMOf(y,m), wd=getWorkingDays(y,m), ppd=projPersonDaysOf(y,m), a=grmAdj?.[ymOf(y,m)]||{};
-  return PROJECTS.filter(p=>isWbProj(p.id)&&pm[p.id]).map(p=>{
-    const [real,adj,goal]=pm[p.id], cost=costSum(wbCostQty(y,m,p.id)), over=Math.round(goal-cost);
-    const ups=grmPeople().map(q=>{ const v=a[q.id]?.[p.id], r=wd>0?(ppd[p.id]?.[q.id]||0)/wd*100:0; return v!=null&&v-r>=1?`${q.name} +${pctMM(v-r)}`:''; }).filter(Boolean);
-    return {p,real,adj,goal,cost,over,ups};
-  }).filter(x=>x.over>0).sort((a,b)=>b.over-a.over);
-}
-// 공수 조정 제안 (12-18 주인님 「과청구한거랑 덜청구한거 통계적으로 계산해서 공수 조정 이렇게 하라고 제안」)
-// 과청구 웹보드 프로젝트의 입력을 같은 사람의 덜청구 웹보드 프로젝트로 옮김 → 사람마다 입력 합은 그대로(GRM 100%), 옮긴 금액 = 옮긴 % × 그 사람 단가
-// 순서: 과청구 큰 곳부터 · 사람은 투입보다 올려 적은 몫부터 되돌리고 그다음 나머지 · 받는 곳은 그 사람이 이미 입력한 곳 먼저, 그다음 여유(차액 +) 큰 곳
-// % 는 정수(GRM 칸) — 빼는 쪽은 올림으로 과청구를 다 없애고, 받는 쪽은 내림으로 여유를 안 넘김
-// gaps = {프로젝트: 차액 만원(+ 덜청구 · − 과청구)} · ps = [{rate:만원/MM, have:{프로젝트:%}, real:{프로젝트:투입%}}] — 둘 다 그 자리에서 고침
-// ponytail: 탐욕 배정이라 옮기는 칸 수가 최소라는 보장은 없음 · 웹보드 안 여유가 모자라면 남는 과청구로만 보여 줌(비웹보드로 빼는 제안은 없음)
-function planMoves(gaps,ps){
-  Object.keys(gaps).filter(pj=>gaps[pj]<0).sort((u,v)=>gaps[u]-gaps[v]).forEach(src=>{
-    const ex=p=>(p.have[src]||0)-Math.round(p.real[src]||0), order=ps.filter(p=>p.rate>0&&p.have[src]>0).sort((u,v)=>ex(v)-ex(u));
-    [true,false].forEach(onlyEx=>order.forEach(p=>{
-      const r=p.rate/100;
-      Object.keys(gaps).filter(pj=>gaps[pj]>0).sort((u,v)=>(p.have[v]>0)-(p.have[u]>0)||gaps[v]-gaps[u]).forEach(dst=>{
-        const n=gaps[src]<0?Math.min(Math.ceil(-gaps[src]/r),Math.floor(gaps[dst]/r),onlyEx?ex(p):p.have[src]):0;
-        if(n<1) return;
-        p.have[src]-=n; p.have[dst]=(p.have[dst]||0)+n; gaps[src]+=n*r; gaps[dst]-=n*r;
-      });
-    }));
-  });
-}
-{ const g={A:-100,B:35,C:1000}, x={rate:1000,have:{A:50,B:10},real:{A:50,B:10}}, y={rate:1000,have:{A:30},real:{A:10}}, g2={A:-100,B:300};
-  planMoves(g,[x]); planMoves(g2,[{rate:1000,have:{A:50},real:{A:50}},y]);
-  console.assert(x.have.A===40&&x.have.B===13&&x.have.C===7&&g.A>=0&&g.B>=0 && y.have.A===20&&y.have.B===10&&g2.A===0,'planMoves'); }
-function grmRebalance(y,m){
-  const pm=projMMOf(y,m), wd=getWorkingDays(y,m), ppd=projPersonDaysOf(y,m), a=grmAdj?.[ymOf(y,m)]||{}, gaps={};
-  PROJECTS.forEach(p=>{ if(isWbProj(p.id)&&pm[p.id]) gaps[p.id]=Math.round(costSum(wbCostQty(y,m,p.id))-pm[p.id][2]); });   // 과청구 표(over = round)와 같게 반올림
-  const before={...gaps}, ps=grmPeople().map(q=>{
-    const real={}, have={}; Object.keys(gaps).forEach(pj=>{ real[pj]=wd>0?(ppd[pj]?.[q.id]||0)/wd*100:0; const v=Math.round(a[q.id]?.[pj]??real[pj]); if(v) have[pj]=v; });
-    return {q,rate:mmRate(q.id),real,have,was:{...have}};
-  });
-  planMoves(gaps,ps);
-  // 사람마다 바뀐 칸만 — 줄이는 칸 먼저
-  const rows=ps.flatMap(p=>Object.keys(gaps).filter(pj=>(p.have[pj]||0)!==(p.was[pj]||0)).map(pj=>({q:p.q,pj,from:p.was[pj]||0,to:p.have[pj]||0})).sort((u,v)=>(u.to-u.from)-(v.to-v.from)));
-  return {before,gaps,rows};
-}
-function grmReview(){
-  const box=document.getElementById('grm-review'); if(!box) return;
-  const msg=(t,c)=>`<div style="font-size:14px;font-weight:700;color:${c};margin-bottom:20px">${t}</div>`;
-  if(!Object.keys(MM_RATE).length){ box.innerHTML=msg('단가 없음','#e53e3e'); return; }   // 내부 비용을 못 셈 → 과청구도 못 봄
-  const xs=grmOverbill(CY,CM);
-  if(!xs.length){ box.innerHTML=msg('과청구 없음','var(--tx2)'); return; }
-  const {before,gaps,rows}=grmRebalance(CY,CM), tot=(o,s)=>Object.values(o).reduce((t,v)=>t+Math.max(0,s*v),0), left=Math.round(tot(gaps,-1));
-  const dif=v=>{ const d=Math.round(v); return d?`<span style="color:${d>0?'#F04452':'#3182F6'}">${d>0?'+':'-'}${manwon(Math.abs(d))}</span>`:'0원'; };
-  const chip=(v,k,c='var(--tx)')=>`<div style="background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:7px 12px;display:flex;align-items:baseline;gap:7px;white-space:nowrap"><span style="font-size:18px;font-weight:700;color:${c}">${v}</span><span style="font-size:13px;color:var(--tx3)">${k}</span></div>`;
-  const tbl=(head,body)=>`<div style="overflow-x:auto;margin-bottom:20px"><table style="${T_TABLE}"><thead><tr style="${T_HEAD}">${head}</tr></thead><tbody>${body}</tbody></table></div>`;
-  box.innerHTML=`<div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap">${chip(manwon(Math.round(tot(before,-1))),'과청구 합','#3182F6')}${chip(manwon(Math.round(tot(before,1))),'덜청구 합','#F04452')}${chip(left?manwon(left):'0원','조정 후 과청구',left?'#e53e3e':'var(--tx)')}</div>`
-    +uTitle(`웹보드 과청구 ${xs.length}건`)
-    +tbl(`${tTh('프로젝트',true)}${tTh('외주 환산비')}${tTh('투입MM',0,DIV)}${tTh('입력MM',0,SAME_BG)}${tTh('내부 비용',0,SAME_BG)}${tTh('차액')}${tTh('조정 후 차액')}${tTh('올려 적은 사람')}`,
-      xs.map(x=>`<tr style="${T_ROW}">${tTd(projCell(x.p),true)}${tTd(manwon(x.cost))}${tTd(pctMM(x.real),0,0,DIV)}${tTd(pctMM(x.adj),0,0,SAME_BG)}${tTd(manwon(Math.round(x.goal)),0,0,SAME_BG)}${tTd(dif(-x.over))}${tTd(dif(gaps[x.p.id]))}${tTd(x.ups.join(' · ')||'-')}</tr>`).join(''))
-    +(rows.length?uTitle(`공수 조정 제안 ${rows.length}칸`)
-    +tbl(`${tTh('팀원',true)}${tTh('프로젝트')}${tTh('입력MM',0,SAME_BG)}${tTh('바꿀 입력MM',0,SAME_BG)}${tTh('변동')}${tTh('조정 후 차액')}`,
-      rows.map(r=>`<tr style="${T_ROW}">${tTd(personCell(r.q),true)}${tTd(projCell(getProj(r.pj)))}${tTd(pctMM(r.from),0,0,SAME_BG)}${tTd(pctMM(r.to),0,0,SAME_BG)}${tTd((r.to>r.from?'+':'-')+pctMM(Math.abs(r.to-r.from)))}${tTd(dif(gaps[r.pj]))}</tr>`).join('')):'');
 }
 
 
