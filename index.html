@@ -820,7 +820,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1218-9</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1218-10</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -880,8 +880,7 @@ td.cell.leave{border-right-color:transparent}
       <div class="grm-title">GRM 공수 계산 <span style="font-size:15px;font-weight:600;color:var(--tx2)" id="grm-month-label"></span></div>
       <div class="grm-sub" style="margin-bottom:10px">현재 표시 월의 영업일 기준으로 공수를 계산합니다.</div>
       <div style="display:flex;gap:4px;margin-bottom:26px">
-        <button id="grm-view-person" class="grm-vbtn active" onclick="setGrmView('person')">작업자별</button>
-        <button id="grm-view-proj" class="grm-vbtn" onclick="setGrmView('proj')">프로젝트별</button>
+        <button id="grm-view-input" class="grm-vbtn active" onclick="setGrmView('input')">공수 입력</button>
         <button id="grm-view-month" class="grm-vbtn" onclick="setGrmView('month')">월간통계</button>
         <button id="grm-view-year" class="grm-vbtn" onclick="setGrmView('year')">연간통계</button>
       </div>
@@ -6331,7 +6330,7 @@ async function grmAsk(){
   if(!_isAdmin||!confirm('마디팀 단체방에 「공수입력해주세요」 보내고 내 GRM 공수를 채울까요?')) return;
   const me=getPeople().find(p=>p.role==='팀장'), items=Object.entries(grmAdj?.[grmYM()]?.[me?.id]||{}).map(([pj,v])=>({name:PROJECTS.find(p=>p.id===pj)?.name,pct:Math.round(v)})).filter(x=>x.name&&x.pct>0);
   try{ const r=await fetch('http://127.0.0.1:9440/cdcd/grm-ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ym:grmYM(),items})}); if(!r.ok) throw new Error((await r.json().catch(()=>null))?.header?.resultMessage||r.status); }
-  catch(e){ showToast(`못 보냈어요 — ${e instanceof TypeError?'크링이 연결 안 됨':e.message}`,'error'); }
+  catch(e){ showToast(`못 보냈어요 — ${e instanceof TypeError?'크링이 연결 안 됨 (주소창 왼쪽 사이트 설정에서 로컬 네트워크 허용 · 크링이 켜짐 확인)':e.message}`,'error'); }
 }
 function grmApplyShift(){
   if(!_isAdmin) return;
@@ -6411,11 +6410,12 @@ console.assert(rangeQty({rtitle:'2'})===2 && rangeQty({rtitle:'v+B3종'})===3 &&
   && rangeKind({kind:'이미지영상화'})===1 && costKind({kind:'이미지영상화',rtitle:'섯다 5'})===2 && costKind({kind:'영상',rtitle:'섯다 5'})===1
   && rangeKind({rtitle:'playable'})===3 && rangeKind({kind:'playable'})===3 && costKind({kind:'playable'})===5 && kindText([0,0,0,2,1])==='플레이어블 2종 · 기타 1건' && rangeKind({kind:'플레이어블'})===2 && rangeKind({kind:'인터렉티브'})===2 && rangeKind({rtitle:'인터렉티브 시안'})===2 && rangeKind({rtitle:'명장면 배너 영상화'})===1 && rangeKind({kind:'기타',rtitle:'영상'})===4, '소재 수량·종류 규칙');
 // 작업자별 · 프로젝트별 · 월간통계 · 연간통계 — 버튼 네 개 나란히 (12-04 주인님 「월간 통계 연간통계를 빼서 작업자별/ 프로젝트별/ 월간통계 /연간통계 이렇게 볼수잇게」 — 그 전엔 [통계] 안에 월간/연간)
-let _grmView = 'person'; // 'person' | 'proj' | 'month' | 'year'
+// 공수 입력 = 작업자별(위) + 프로젝트별(아래) 한 화면 (12-18 주인님 「작업자별 / 프로젝트별 탭을 합치자 · 공수 입력이라고 탭이름 · 작업자별이 위 프로젝트별이 아래」 — 그 전엔 버튼 둘)
+let _grmView = 'input'; // 'input' | 'month' | 'year'
 function setGrmView(v){
   _grmView = v;
   // 색은 .grm-vbtn CSS가 담당 (인라인 생 hex는 다크모드에서 안 보임)
-  ['person','proj','month','year'].forEach(k=>document.getElementById('grm-view-'+k)?.classList.toggle('active', v===k));
+  ['input','month','year'].forEach(k=>document.getElementById('grm-view-'+k)?.classList.toggle('active', v===k));
   renderGRM();
 }
 const ymOf=(y,m)=>`${y}-${String(m+1).padStart(2,'0')}`;
@@ -6521,8 +6521,9 @@ function renderGRM(){
   const grid=document.getElementById('grm-grid');
   const people=grmPeople();
 
-  if(_grmView==='proj'){
-    // ── 프로젝트별 뷰 ──
+  let projHtml='';
+  {
+    // ── 프로젝트별 (공수 입력 아래쪽) ──
     let html='';
     if(!tableProjs.length){
       html='<div style="color:var(--tx2);font-size:15px;padding:20px;text-align:center">이번 달 등록된 일정이 없어요</div>';
@@ -6587,11 +6588,10 @@ function renderGRM(){
       </div>`;
     });
     if(lastGrp) html+='</div>';
-    grid.innerHTML=`<div style="grid-column:1/-1">${html}</div>`;
-    return;
+    projHtml=html;
   }
 
-  // ── 작업자별 뷰 (기존) ──
+  // ── 작업자별 (공수 입력 위쪽) ──
   let html=''; const cardOf={};
   people.forEach(person=>{
     const pd=personDays[person.id]||{};
@@ -6689,7 +6689,7 @@ function renderGRM(){
   const lead=p=>p.role==='팀장', line=ps=>ps.length?`<div class="grm-cards">${ps.map(p=>cardOf[p.id]).join('')}</div>`:'';
   html=people.length?`<div style="display:flex;flex-direction:column;gap:12px">${GROUPS.map((g,i)=>line([...people.filter(p=>!lead(p)&&g.members.some(m=>m.id===p.id)),...(i?[]:people.filter(lead))])).join('')}</div>`:`<div style="color:var(--tx3);font-size:15px;padding:20px;text-align:center">팀원 정보가 없어요</div>`;
 
-  grid.innerHTML=`<div style="grid-column:1/-1">${html}</div>`;
+  grid.innerHTML=`<div style="grid-column:1/-1">${uTitle('작업자별')}${html}<div style="margin-top:32px">${uTitle('프로젝트별')}${projHtml}</div></div>`;
 }
 
 
