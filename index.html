@@ -423,6 +423,8 @@ a[href]{pointer-events:auto!important;cursor:pointer!important}
 .grm-vbtn.active{background:var(--acc);color:#fff;border-color:var(--acc)}
 .grm-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 @media(max-width:700px){.grm-grid{grid-template-columns:1fr}}
+/* 핸드폰에서 표가 화면 밖으로 잘리고 옆으로도 안 밀려 외주 환산비·내부 비용이 안 보였음 — 칸이 표 너비(811px)만큼 늘어나던 것을 막아 표 안에서 밀리게 (12-30 주인님 「핸드폰에서 보면 계산된 비용 안보이거든」) */
+.grm-grid>*{min-width:0}
 /* 작업자별 · 프로젝트별 카드 = 5개가 창 폭에 꽉 차는 너비로 모든 카드 같은 너비 — 4개·3개뿐인 줄도 늘이지 않고 끝을 비워 둠
    (12-04 주인님 「한줄에6개씩」→「반응형으로 윈도우에 꽉차게」→「5개가 화면에 꽉차는 기준으로 측정해서 모든 칸들 가로 길이가 같아야해」). 좁은 창은 3개 · 1개 */
 .grm-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
@@ -820,7 +822,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1218-11</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1230-1</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -3730,12 +3732,12 @@ function renderStatsMonth(schedCount, workDays, leaveDays, leaveCount, rows, M2b
       ${_isAdmin?`<button class="grm-vbtn${_grmReview?' active':''}" onclick="_grmReview=!_grmReview;renderGRM()">검토하기</button><button class="grm-vbtn" onclick="grmAsk()">입력요청하기</button>`:''}
     </div>
     ${projTbl}
-    ${uTitle(`${CY}년 ${CM+1}월 팀원별 제작물`)}<table style="${T_TABLE}">
+    ${uTitle(`${CY}년 ${CM+1}월 팀원별 제작물`)}<div style="overflow-x:auto"><table style="${T_TABLE}">
       <thead><tr style="${T_HEAD}">${tTh('순위',true)}${tTh('팀원')}${TBL_KINDS.map(k=>tTh(k)).join('')}${_isAdmin?tTh('외주 환산비',0,'width:110px;'):''}</tr></thead>
       <tbody>
         ${[...rows].sort((a,b)=>kindSum(b.cnt)-kindSum(a.cnt)).map(({p,cnt},i)=>`<tr style="${T_ROW}">${tTd(kindSum(cnt)>0?i+1:'-',true)}${tTd(personCell(p))}${cnt.map((n,k)=>tTd(n?n+tblUnit(k):'-')).join('')}${_isAdmin?tTd(manwon(personCost(CY,CM,p.id))):''}</tr>`).join('')}
       </tbody>
-    </table>`;
+    </table></div>`;
 }
 const personCell=p=>`<span style="display:inline-flex;align-items:center;gap:6px">${avChip(p.id,p.name)}${p.name}</span>`;
 
@@ -6363,9 +6365,9 @@ function monthTable(title,months,note){
   });
   return uTable(title,'연월',[...rows,tot],note);
 }
-// 임의 비용 단가(만원, 1set) — 12-03 주인님 마지막 표: 영상 510 · 배너 영상화 130 · 배너 130 · 배너+영상화 세트 200 · 인터렉티브(= 플레이어블) 150. 기타는 값 없음 → 안 셈
+// 임의 비용 단가(만원, 1set) — 12-03 주인님 마지막 표: 영상 700(12-30 주인님 「영상 1세트 금액 700만원으로」, 그 전 510) · 배너 영상화 130 · 배너 130 · 배너+영상화 세트 200 · 인터렉티브(= 플레이어블) 150. 기타는 값 없음 → 안 셈
 // 플레이어블 350 (12-11 주인님 「플레이어블 소재 견적은 한종당 350만원」) — 세트(4번) 자리를 안 바꾸려고 맨 끝에
-const COSTS=[['배너',130],['영상',510],['배너 영상화',130],['인터렉티브',150],['배너+영상화 세트',200],['플레이어블',350]];
+const COSTS=[['배너',130],['영상',700],['배너 영상화',130],['인터렉티브',150],['배너+영상화 세트',200],['플레이어블',350]];
 // 「웹보드 투입공수 대비」(임의 비용 − 투입 인건비)용 팀원별 월 MM 단가(만원). 직급 단가가 페이지 소스·팀 데이터로 새지 않게 코드에 두지 않고 관리자 브라우저(localStorage cd_mm)에만 둠
 // 넣는 법: 주소 끝에 #mm=팀원id:단가,팀원id:단가… 를 붙여 한 번 열면 저장하고 주소에서 지움 (값이 없으면 그 줄을 안 그림)
 // ponytail: 브라우저마다 한 번씩 넣어야 함 — 여러 기기에서 쓰게 되면 관리자 비번으로만 읽는 Supabase 값으로
@@ -6406,7 +6408,7 @@ const manwon=n=>n?((n>=10000?Math.floor(n/10000)+'억 ':'')+(n%10000?(n%10000).t
 const kindUnit=k=>k===4?'건':'종', tblUnit=k=>k===5?'건':'종', kindSum=c=>c.reduce((a,b)=>a+b,0);   // tblUnit = 6칸(TBL_KINDS) 표의 단위
 const kindText=c=>(c||[]).map((n,k)=>n?`${kindLabel(k)} ${n}${kindUnit(k)}`:'').filter(Boolean).join(' · '); // "이미지 3종 · 영상 2종" (0 은 뺌)
 console.assert(rangeQty({rtitle:'2'})===2 && rangeQty({rtitle:'v+B3종'})===3 && rangeQty({rtitle:' V '})===0 && rangeQty({rtitle:'vip'})===1 && rangeQty({rtitle:'3초 드립니다'})===1 && rangeQty({rtitle:'영상화5'})===5 && rangeQty({rtitle:'슬롯2'})===1
-  && pctMM(455)==='4.55' && pctMM(90)==='0.90' && parseMM('a:7, b:9,c:x,d').a===7 && parseMM(' a:1, b:9').b===9 && Object.keys(parseMM('c:x,d')).length===0 && mmRate('없는id')===0 && costSum([1,1,1,1,1])===1120 && pairSets([6,0,3,0,0],{a:[6,3],b:[0,0]}).join()==='3,0,0,0,3' && taskOf({text:'<a href="https://x/tasks/1234567890123">'})==='1234567890123' && costKind({kind:'영상',rtitle:'영상화5'})===2 && costKind({kind:'영상',rtitle:'무협편'})===1 && costKind({kind:'이미지',rtitle:'배너화'})===0 && costKind({kind:'기타'})===-1 && tblCol(0)===0 && tblCol(2)===1 && tblCol(3)===2 && tblCol(5)===3 && tblCol(1)===4 && tblCol(-1)===5 && costSum([0,0,0,0,0,2])===700 && manwon(20550)==='2억 550만원' && manwon(20000)==='2억원'
+  && pctMM(455)==='4.55' && pctMM(90)==='0.90' && parseMM('a:7, b:9,c:x,d').a===7 && parseMM(' a:1, b:9').b===9 && Object.keys(parseMM('c:x,d')).length===0 && mmRate('없는id')===0 && costSum([1,1,1,1,1])===1310 && pairSets([6,0,3,0,0],{a:[6,3],b:[0,0]}).join()==='3,0,0,0,3' && taskOf({text:'<a href="https://x/tasks/1234567890123">'})==='1234567890123' && costKind({kind:'영상',rtitle:'영상화5'})===2 && costKind({kind:'영상',rtitle:'무협편'})===1 && costKind({kind:'이미지',rtitle:'배너화'})===0 && costKind({kind:'기타'})===-1 && tblCol(0)===0 && tblCol(2)===1 && tblCol(3)===2 && tblCol(5)===3 && tblCol(1)===4 && tblCol(-1)===5 && costSum([0,0,0,0,0,2])===700 && manwon(20550)==='2억 550만원' && manwon(20000)==='2억원'
   && rangeKind({kind:'이미지영상화'})===1 && costKind({kind:'이미지영상화',rtitle:'섯다 5'})===2 && costKind({kind:'영상',rtitle:'섯다 5'})===1
   && rangeKind({rtitle:'playable'})===3 && rangeKind({kind:'playable'})===3 && costKind({kind:'playable'})===5 && kindText([0,0,0,2,1])==='플레이어블 2종 · 기타 1건' && rangeKind({kind:'플레이어블'})===2 && rangeKind({kind:'인터렉티브'})===2 && rangeKind({rtitle:'인터렉티브 시안'})===2 && rangeKind({rtitle:'명장면 배너 영상화'})===1 && rangeKind({kind:'기타',rtitle:'영상'})===4, '소재 수량·종류 규칙');
 // 작업자별 · 프로젝트별 · 월간통계 · 연간통계 — 버튼 네 개 나란히 (12-04 주인님 「월간 통계 연간통계를 빼서 작업자별/ 프로젝트별/ 월간통계 /연간통계 이렇게 볼수잇게」 — 그 전엔 [통계] 안에 월간/연간)
