@@ -822,7 +822,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1230-3</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1231-1</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -2536,6 +2536,7 @@ async function loadFull(auth){
   _auth = auth;
   _isAdmin = auth.k === 'admin';
   loadFromSbData(data.main);
+  histApply(); // #hist= 지난 해 표 데이터
   adjApply(); // #adj= 링크로 받아 둔 입력MM 이 있으면 관리자일 때 넣고 저장
   if(data.avatars?.avatarImgs){ avatarImgs = data.avatars.avatarImgs; renderTable(); }
   applyAccessMode();
@@ -3763,7 +3764,7 @@ function renderStatsYear(people, M2b){
         <span style="font-size:13px;color:var(--tx3)">총 영업일</span>
       </div>
     </div>
-    ${projTable(`${CY}년 프로젝트별`,YM)}${monthTable(`${CY}년 월별`,YM,_isAdmin?U_NOTE:'')}
+    ${projTable(`${CY}년 프로젝트별`,YM)}${histTables()}${monthTable(`${CY}년 월별`,YM,_isAdmin?U_NOTE:'')}
     ${uTitle(`${CY}년 팀원별 제작물`)}<div style="overflow-x:auto"><table style="${T_TABLE}">
     <thead><tr style="${T_HEAD}">${tTh('순위',true)}${tTh('팀원')}${M2b.slice(2).map(m=>tTh(m)).join('')}${tTh('합계')}${_isAdmin?tTh('외주 환산비',0,'width:110px;'):''}</tr></thead>
     <tbody>
@@ -6267,7 +6268,7 @@ function uTable(title,first,rows,note='',extra=null){
     const money=!_isAdmin?['','']:[
       tTd(cost==null?'':`<span title="${COSTS.map(([n,p],i)=>r.q[i]?`${n} ${r.q[i]} × ${p}만`:'').filter(Boolean).join(' + ')}">${manwon(cost)}</span>`),
       tTd(r.goal==null?'':na?'-':manwon(Math.round(r.goal)),0,0,SAME_BG)+tTd(na?'-':d==null?'':pm((d>0?'+':d<0?'-':'')+manwon(Math.abs(d))))];
-    return `<tr style="${r.type==='sum'?T_SUM:r.type==='sub'?U_SUB:T_ROW}">${tTd(r.label,true)}${r.cnt.map((n,k)=>tTd(n?n+tblUnit(k):'-')).join('')}${money[0]}${tTd(pctMM(r.real),0,0,DIV)}${tTd(pctMM(r.adj),0,0,SAME_BG)}${money[1]}${extra?tTd(extra.cell(r)):''}</tr>`;
+    return `<tr style="${r.type==='sum'?T_SUM:r.type==='sub'?U_SUB:T_ROW}">${tTd(r.label,true)}${r.cnt.map((n,k)=>tTd(n?n+tblUnit(k):'-')).join('')}${money[0]}${tTd(r.real==null?'-':pctMM(r.real),0,0,DIV)}${tTd(pctMM(r.adj),0,0,SAME_BG)}${money[1]}${extra?tTd(extra.cell(r)):''}</tr>`;
   };
   return `${uTitle(title)}<div style="overflow-x:auto;margin-bottom:${note?6:20}px"><table style="${T_TABLE}">
       <thead><tr style="${T_HEAD}">${head.map(([h,st],i)=>tTh(h,i===0,st)).join('')}</tr></thead>
@@ -6349,6 +6350,21 @@ function grmApplyShift(){
   ch.forEach(([pid,pj,v])=>{ ((grmAdj[ym]=grmAdj[ym]||{})[pid]=grmAdj[ym][pid]||{})[pj]=v; });   // 0 도 적음 — 비워 두면 투입 그대로가 됨
   fbPush(); renderGRM();
 }
+// 지난 해(2023~2025) 프로젝트별 = 웹보드만 (12-31 주인님 「작업이력 참고해서 스케줄표에 이 단가표 만들자」 「2023~2026년 전부」) — 스케줄표에 막대가 없는 해라 수량은 옵시디언 「작업 이력」, 입력MM 은 GRM 에서
+// grmAdj.hist = {연도:[[프로젝트id, 수량 6칸(TBL_KINDS), 비용 수량(COSTS 순서), {사람id:그해 입력% 합}]…]}. 'x' = 지금 팀에 없는 사람 → 단가를 몰라 팀 평균으로
+// 공개 코드에 수량·공수를 안 적으려고 데이터에 둠. grmAdj 안에 넣은 까닭 = 새 칸을 따로 만들면 옛 화면을 띄워 둔 탭이 저장할 때 지워짐
+function histTables(){
+  const rt=Object.values(MM_RATE), avg=rt.length?rt.reduce((a,b)=>a+b,0)/rt.length:0;
+  return Object.keys(grmAdj?.hist||{}).filter(y=>+y<=CY).sort((a,b)=>b-a).map(y=>{
+    const sub={label:'웹보드 소계',type:'sub',cnt:[0,0,0,0,0,0],real:null,adj:0,goal:0,q:costZero()};
+    const rows=grmAdj.hist[y].filter(([id])=>PROJECTS.some(p=>p.id===id)).map(([id,cnt,q,mm])=>{
+      const ms=Object.entries(mm).filter(([pid])=>!grmHide(pid)), adj=ms.reduce((a,[,v])=>a+v,0), goal=ms.reduce((a,[pid,v])=>a+v/100*(mmRate(pid)||avg),0);
+      cnt.forEach((n,k)=>sub.cnt[k]+=n); q.forEach((n,k)=>sub.q[k]+=n); sub.adj+=adj; sub.goal+=goal;
+      return {label:projCell(PROJECTS.find(p=>p.id===id)),cnt,real:null,adj,goal,q};
+    });
+    return uTable(`${y}년 프로젝트별`,'프로젝트',[...rows,sub]);
+  }).join('');
+}
 // 연간 월별 = 웹보드 달들 · 웹보드 소계 · 비웹보드 달들 · 비웹보드 소계 · 합계 — 프로젝트별 표와 같은 꼴, 첫 칸만 연월
 // (12-04 주인님 「연간에서 표 3개잖아 나눌필요있음?」 — 그 전엔 웹보드 월별 · 비웹보드 월별 표 따로). 웹보드·비웹보드를 한 줄로 합치진 않음: 금액이 웹보드에만 있어 차액이 틀어짐
 function monthTable(title,months,note){
@@ -6367,9 +6383,10 @@ function monthTable(title,months,note){
 }
 // 임의 비용 단가(만원, 1set) — 12-03 주인님 마지막 표: 영상 510 · 배너 영상화 130 · 배너 130 · 배너+영상화 세트 200 · 인터렉티브(= 플레이어블) 150. 기타는 값 없음 → 안 셈
 // 플레이어블 350 (12-11 주인님 「플레이어블 소재 견적은 한종당 350만원」) — 세트(4번) 자리를 안 바꾸려고 맨 끝에
-// 2026-12 부터 단가표 (12-30 주인님): 영상+배너 1set 700 · 영상 1set 650 · 배너 130 · 배너+영상화 200 · 플레이어블 350 · 인터렉티브 150. 배너 영상화만 있는 건 표에 없어 130 그대로. 11월까지는 옛 단가
-const COSTS=[['배너',130],['영상',510],['배너 영상화',130],['인터렉티브',150],['배너+영상화 세트',200],['플레이어블',350],['영상',650],['영상+배너 세트',700]];
-const NEW_COST_YM='2026-12', costZero=()=>COSTS.map(()=>0);
+// 단가표 (12-30 주인님): 영상+배너 1set 700 · 영상 1set 650 · 배너 130 · 배너+영상화 200 · 플레이어블 350 · 인터렉티브 150. 배너 영상화만 있는 건 표에 없어 130 그대로. 영상+배너 세트 묶기만 2026-12 부터
+// 2023~2026 전부 이 단가 하나로 (12-31 주인님) — 그 전엔 2026-11 까지 영상만 옛 단가였음. 영상+배너 세트만 12월부터
+const COSTS=[['배너',130],['영상',650],['배너 영상화',130],['인터렉티브',150],['배너+영상화 세트',200],['플레이어블',350],['영상+배너 세트',700]];
+const SET_YM='2026-12', costZero=()=>COSTS.map(()=>0);
 // 배너가 아닌 이미지(「배너 이외의 rifd / oap / 샷클락/ 루핑 등의 업무는 세도 되!」) = 영상과 안 묶고 따로 셈. 막대 제목이나 메모(크링이가 적는 「업무 제목」)의 낱말로 가름
 // ponytail: 낱말로만 가름 — 새 종류가 생기면 여기 더할 것
 const notBanner=r=>/rfid|rifd|oap|샷\s*클[락럭]|루핑|(^|[^a-z])led([^a-z]|$)/i.test((r.rtitle||'')+' '+(r.text||'').replace(/<[^>]*>|https?:\/\/\S+/g,' '));
@@ -6377,7 +6394,7 @@ const notBanner=r=>/rfid|rifd|oap|샷\s*클[락럭]|루핑|(^|[^a-z])led([^a-z]|
 // 배너(하루)와 영상(며칠)은 달이 자주 갈려서 달을 넘겨도 묶음. 12월 전에 끝난 막대는 옛 단가로 이미 셌으니 안 묶음
 function videoSets(list){
   const by={}, cov=new Map();
-  list.forEach(([r,pid])=>{ const ck=costKind(r,pid), tk=ck===0||ck===1?taskOf(r):''; if(!tk||r.end.slice(0,7)<NEW_COST_YM||ck===0&&notBanner(r)) return; (by[tk]=by[tk]||[[],[]])[ck].push(r); });
+  list.forEach(([r,pid])=>{ const ck=costKind(r,pid), tk=ck===0||ck===1?taskOf(r):''; if(!tk||r.end.slice(0,7)<SET_YM||ck===0&&notBanner(r)) return; (by[tk]=by[tk]||[[],[]])[ck].push(r); });
   Object.values(by).forEach(g=>{
     const sum=a=>a.reduce((n,r)=>n+rangeQty(r),0), s=Math.min(sum(g[0]),sum(g[1]));
     g.forEach(a=>{ let left=s; a.sort((x,y)=>x.end<y.end?-1:x.end>y.end?1:0).forEach(r=>{ const n=Math.min(left,rangeQty(r)); cov.set(r,n); left-=n; }); });
@@ -6405,7 +6422,17 @@ function adjApply(){
   pushAllToSb(); if(curSubTab===1) renderGRM();
   showToast(`${getPeople().find(p=>p.id===pid).name} 입력MM ${Object.keys(months).length}달 넣었어요`);
 }
-mmImport(); adjImport(); addEventListener('hashchange',()=>{ if(mmImport()||adjImport()) location.reload(); });
+// 지난 해 표 데이터 넣기 = 주소 끝 #hist=(JSON) — #adj= 와 같은 길 (관리자로 들어온 뒤 저장)
+const histImport=()=>{ if(!location.hash.startsWith('#hist=')) return false; localStorage.setItem('cd_hist',decodeURIComponent(location.hash.slice(6))); history.replaceState(null,'',location.pathname+location.search); return true; };
+function histApply(){
+  const s=localStorage.getItem('cd_hist'); if(!s||!_isAdmin) return;
+  localStorage.removeItem('cd_hist');
+  let h; try{ h=JSON.parse(s); }catch{ return; }
+  if(!h||!Object.entries(h).every(([y,a])=>/^\d{4}$/.test(y)&&Array.isArray(a)&&a.every(r=>r.length===4&&r[1].length===6&&r[2].length===COSTS.length))) return showToast('지난 해 표 데이터가 이상해서 안 넣었어요','error');
+  grmAdj.hist=h; pushAllToSb(); if(curSubTab===1) renderGRM();
+  showToast(`${Object.keys(h).join(' · ')}년 표 넣었어요`);
+}
+mmImport(); adjImport(); histImport(); addEventListener('hashchange',()=>{ if(mmImport()||adjImport()||histImport()) location.reload(); });
 const MM_RATE=parseMM(localStorage.getItem('cd_mm'));
 const mmRate=pid=>MM_RATE[pid]||0;
 const taskOf=r=>(/tasks\/(\d{10,})/.exec(r.text||'')||[])[1]||'';   // 메모 속 두레이 업무 주소의 id (없으면 '')
@@ -6424,7 +6451,7 @@ const manwon=n=>n?((n>=10000?Math.floor(n/10000)+'억 ':'')+(n%10000?(n%10000).t
 const kindUnit=k=>k===4?'건':'종', tblUnit=k=>k===5?'건':'종', kindSum=c=>c.reduce((a,b)=>a+b,0);   // tblUnit = 6칸(TBL_KINDS) 표의 단위
 const kindText=c=>(c||[]).map((n,k)=>n?`${kindLabel(k)} ${n}${kindUnit(k)}`:'').filter(Boolean).join(' · '); // "이미지 3종 · 영상 2종" (0 은 뺌)
 console.assert(rangeQty({rtitle:'2'})===2 && rangeQty({rtitle:'v+B3종'})===3 && rangeQty({rtitle:' V '})===0 && rangeQty({rtitle:'vip'})===1 && rangeQty({rtitle:'3초 드립니다'})===1 && rangeQty({rtitle:'영상화5'})===5 && rangeQty({rtitle:'슬롯2'})===1
-  && pctMM(455)==='4.55' && pctMM(90)==='0.90' && parseMM('a:7, b:9,c:x,d').a===7 && parseMM(' a:1, b:9').b===9 && Object.keys(parseMM('c:x,d')).length===0 && mmRate('없는id')===0 && costSum([1,1,1,1,1])===1120 && costSum([0,0,0,0,0,0,1,1])===1350 && pairSets([6,0,3,0,0],{a:[6,3],b:[0,0]}).join()==='3,0,0,0,3' && taskOf({text:'<a href="https://x/tasks/1234567890123">'})==='1234567890123' && costKind({kind:'영상',rtitle:'영상화5'})===2 && costKind({kind:'영상',rtitle:'무협편'})===1 && costKind({kind:'이미지',rtitle:'배너화'})===0 && costKind({kind:'기타'})===-1 && tblCol(0)===0 && tblCol(2)===1 && tblCol(3)===2 && tblCol(5)===3 && tblCol(1)===4 && tblCol(-1)===5 && costSum([0,0,0,0,0,2])===700 && manwon(20550)==='2억 550만원' && manwon(20000)==='2억원'
+  && pctMM(455)==='4.55' && pctMM(90)==='0.90' && parseMM('a:7, b:9,c:x,d').a===7 && parseMM(' a:1, b:9').b===9 && Object.keys(parseMM('c:x,d')).length===0 && mmRate('없는id')===0 && costSum([1,1,1,1,1])===1260 && costSum([0,0,0,0,0,0,1])===700 && pairSets([6,0,3,0,0],{a:[6,3],b:[0,0]}).join()==='3,0,0,0,3' && taskOf({text:'<a href="https://x/tasks/1234567890123">'})==='1234567890123' && costKind({kind:'영상',rtitle:'영상화5'})===2 && costKind({kind:'영상',rtitle:'무협편'})===1 && costKind({kind:'이미지',rtitle:'배너화'})===0 && costKind({kind:'기타'})===-1 && tblCol(0)===0 && tblCol(2)===1 && tblCol(3)===2 && tblCol(5)===3 && tblCol(1)===4 && tblCol(-1)===5 && costSum([0,0,0,0,0,2])===700 && manwon(20550)==='2억 550만원' && manwon(20000)==='2억원'
   && rangeKind({kind:'이미지영상화'})===1 && costKind({kind:'이미지영상화',rtitle:'섯다 5'})===2 && costKind({kind:'영상',rtitle:'섯다 5'})===1
   && rangeKind({rtitle:'playable'})===3 && rangeKind({kind:'playable'})===3 && costKind({kind:'playable'})===5 && kindText([0,0,0,2,1])==='플레이어블 2종 · 기타 1건' && rangeKind({kind:'플레이어블'})===2 && rangeKind({kind:'인터렉티브'})===2 && rangeKind({rtitle:'인터렉티브 시안'})===2 && rangeKind({rtitle:'명장면 배너 영상화'})===1 && rangeKind({kind:'기타',rtitle:'영상'})===4, '소재 수량·종류 규칙');
 // 같은 업무 영상 2 + 배너 3 → 세트 2 (배너 1 남음) · 샷클락은 안 묶임 · 11월에 끝난 영상은 안 묶임
@@ -6445,12 +6472,12 @@ const ymOf=(y,m)=>`${y}-${String(m+1).padStart(2,'0')}`;
 function wbCostQty(y,m,pj){ return costQty(y,m,r=>isWbProj(r.projectId)&&(!pj||r.projectId===pj)); }
 const personCost=(y,m,pid)=>costSum(costQty(y,m,(r,t)=>t.personId===pid));
 function costQty(y,m,keep){
-  const w=getWeekdays(y,m), mS=dn(w[0].ds), mE=dn(w[w.length-1].ds), ym=ymOf(y,m), q=costZero(), pair={}, sets=ym<NEW_COST_YM?null:videoSets(tasks.flatMap(t=>(ranges[t.id]||[]).map(r=>[r,t.personId])));
+  const w=getWeekdays(y,m), mS=dn(w[0].ds), mE=dn(w[w.length-1].ds), ym=ymOf(y,m), q=costZero(), pair={}, sets=ym<SET_YM?null:videoSets(tasks.flatMap(t=>(ranges[t.id]||[]).map(r=>[r,t.personId])));
   tasks.forEach(t=>(ranges[t.id]||[]).forEach(r=>{
     const ck=costKind(r,t.personId);
     if(ck<0||!keep(r,t)||!(rangeKind(r,t.personId)===1 ? r.end.slice(0,7)===ym : dn(r.end)>=mS&&dn(r.start)<=mE)) return;
     const inSet=sets?.get(r)||0, n=rangeQty(r)-inSet;
-    if(sets&&ck===1){ q[6]+=n; q[7]+=inSet; return; }
+    if(sets&&ck===1){ q[1]+=n; q[6]+=inSet; return; }
     const tk=ck===0||ck===2?taskOf(r):''; q[ck]+=n; if(tk) (pair[tk]=pair[tk]||[0,0])[ck/2]+=n;
   }));
   return pairSets(q,pair);
