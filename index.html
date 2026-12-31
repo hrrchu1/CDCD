@@ -822,7 +822,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1231-4</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1231-5</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -4719,7 +4719,9 @@ function toggleWknd(){
 function addCols(ds,delta){ if(!_showWknd) return addWeekdays(ds,delta); const d=new Date(ds); d.setDate(d.getDate()+delta); return d.toISOString().slice(0,10); }
 function countCols(a,b){ return _showWknd ? Math.round((new Date(b)-new Date(a))/864e5)+1 : countWeekdays(a,b); }
 // 기간 내 실근무일 — 주말·공휴일(대체공휴일·임시공휴일 포함)·휴가 제외, 반차/특강은 0.5일
+// 같은 사람 막대가 겹친 날은 나눠 셈 — 둘이면 0.5일씩, 셋부터는 똑같이 나눈 합을 0.5 단위로 (12-31 주인님 「이렇게 겹쳐있으면 0.5 단위로 작업일정 계산해줘」). 투입MM(projPersonDaysOf)과 같은 나눔
 function countWorkDays(a,b,personId){
+  const rs=tasks.filter(t=>t.personId===personId).flatMap(t=>ranges[t.id]||[]);
   const lvs=leaves[personId]||[], end=new Date(b);
   let c=0;
   for(let d=new Date(a); d<=end; d.setDate(d.getDate()+1)){
@@ -4727,10 +4729,11 @@ function countWorkDays(a,b,personId){
     const ds=dstr(d.getFullYear(),d.getMonth(),d.getDate());
     if(getHoliday(ds)) continue;
     const lv=lvs.find(l=>dn(ds)>=dn(l.start)&&dn(ds)<=dn(l.end));
-    if(!lv) c+=1;
-    else if((LEAVE_TYPES[lv.type]||LEAVE_TYPES.off).half) c+=0.5;
+    const n=rs.filter(r=>ds>=r.start&&ds<=r.end).length||1;
+    if(!lv) c+=1/n;
+    else if((LEAVE_TYPES[lv.type]||LEAVE_TYPES.off).half) c+=0.5/n;
   }
-  return c;
+  return c&&Math.max(0.5,Math.round(c*2+1e-9)/2);
 }
 function getProj(id){return PROJECTS.find(p=>p.id===id)||PROJECTS[0]}
 function textFor(hex){
