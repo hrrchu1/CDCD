@@ -822,7 +822,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1231-5</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1231-6</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6219,7 +6219,8 @@ function renderStats(){ /* 통계 표시 제거 */ }
 // 제목이 「v」 뿐인 막대 = 베리에이션 → 소재 수량 0 (12-03 주인님 「v라고 적인건 세면 안되 베리에이션이라서」). 수량·제작비·통계에서 다 빠지고, 공수(일수)는 그대로 셈
 function rangeQty(r){ const t=r.rtitle||''; if(/^\s*v\s*$/i.test(t)) return 0; const m=/(\d+)\s*(?:종|개|건)/.exec(t)||/^\s*(\d{1,2})\s*(?:급건)?\s*$/.exec(t)||/영상화\s*(\d{1,2})/.exec(t); return m ? Math.max(1,+m[1]) : 1; }
 // 담당자 파트: 파트 이름이나 역할에 '영상'이 있으면 영상 파트
-function isVidPerson(pid){ const g=GROUPS.find(g=>g.members.some(m=>m.id===pid)); return /영상/.test((g?.label||'')+(g?.members.find(m=>m.id===pid)?.role||'')); }
+// 팀장 = 영상 — 그 전엔 「영상 파트」 소속이라 영상으로 셌는데 12-31 파트를 「MD」 하나로 합치자 팀장의 종류 안 적은 막대가 이미지로 바뀌어 통계가 달라졌음
+function isVidPerson(pid){ const g=GROUPS.find(g=>g.members.some(m=>m.id===pid)); return /영상|팀장/.test((g?.label||'')+(g?.members.find(m=>m.id===pid)?.role||'')); }
 // 소재 종류 4가지 → KINDS 의 번호. 일정 창 「종류」에서 고른 값(r.kind)이 먼저, 안 골랐으면 제목 낱말 → 담당자 파트(영상 파트 = 영상, 그 밖 = 이미지)
 // ponytail: 제목 낱말·파트로 어림 — 틀리는 일정은 일정 창 「종류」로 고정. 「기타」는 고른 것만 잡힘
 // 「플레이어블」 → 「인터렉티브」 (12-03 주인님 「우리팀은 플레이어블은 실상 안해서 … 전부 수정해줘」). 막대에 이미 적힌 옛 값 「플레이어블」 은 kindName 이 인터렉티브로 읽음
