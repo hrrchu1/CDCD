@@ -822,7 +822,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1231-1</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1231-2</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -6383,15 +6383,15 @@ function monthTable(title,months,note){
 }
 // 임의 비용 단가(만원, 1set) — 12-03 주인님 마지막 표: 영상 510 · 배너 영상화 130 · 배너 130 · 배너+영상화 세트 200 · 인터렉티브(= 플레이어블) 150. 기타는 값 없음 → 안 셈
 // 플레이어블 350 (12-11 주인님 「플레이어블 소재 견적은 한종당 350만원」) — 세트(4번) 자리를 안 바꾸려고 맨 끝에
-// 단가표 (12-30 주인님): 영상+배너 1set 700 · 영상 1set 650 · 배너 130 · 배너+영상화 200 · 플레이어블 350 · 인터렉티브 150. 배너 영상화만 있는 건 표에 없어 130 그대로. 영상+배너 세트 묶기만 2026-12 부터
-// 2023~2026 전부 이 단가 하나로 (12-31 주인님) — 그 전엔 2026-11 까지 영상만 옛 단가였음. 영상+배너 세트만 12월부터
+// 단가표 (12-30 주인님): 영상+배너 1set 700 · 영상 1set 650 · 배너 130 · 배너+영상화 200 · 플레이어블 350 · 인터렉티브 150. 배너 영상화만 있는 건 표에 없어 130 그대로. 영상+배너 세트 묶기만 2027-01 부터
+// 2023~2026 전부 이 단가 하나로 (12-31 주인님) — 그 전엔 2026-11 까지 영상만 옛 단가였음. 영상+배너 세트만 2027년부터 (12-31 주인님 「27년부터 적용하기로 하자」)
 const COSTS=[['배너',130],['영상',650],['배너 영상화',130],['인터렉티브',150],['배너+영상화 세트',200],['플레이어블',350],['영상+배너 세트',700]];
-const SET_YM='2026-12', costZero=()=>COSTS.map(()=>0);
+const SET_YM='2027-01', costZero=()=>COSTS.map(()=>0);
 // 배너가 아닌 이미지(「배너 이외의 rifd / oap / 샷클락/ 루핑 등의 업무는 세도 되!」) = 영상과 안 묶고 따로 셈. 막대 제목이나 메모(크링이가 적는 「업무 제목」)의 낱말로 가름
 // ponytail: 낱말로만 가름 — 새 종류가 생기면 여기 더할 것
 const notBanner=r=>/rfid|rifd|oap|샷\s*클[락럭]|루핑|(^|[^a-z])led([^a-z]|$)/i.test((r.rtitle||'')+' '+(r.text||'').replace(/<[^>]*>|https?:\/\/\S+/g,' '));
 // 영상+배너 세트 묶기: 같은 두레이 업무의 영상과 배너를 1:1 로 → Map(막대 → 세트에 들어간 수량). 세트 금액은 영상 쪽(끝나는 달 · 만든 사람)에 한 번, 배너 쪽은 0. 남는 배너는 130
-// 배너(하루)와 영상(며칠)은 달이 자주 갈려서 달을 넘겨도 묶음. 12월 전에 끝난 막대는 옛 단가로 이미 셌으니 안 묶음
+// 배너(하루)와 영상(며칠)은 달이 자주 갈려서 달을 넘겨도 묶음. 2027년 전에 끝난 막대는 안 묶음(영상 650 · 배너 130 따로)
 function videoSets(list){
   const by={}, cov=new Map();
   list.forEach(([r,pid])=>{ const ck=costKind(r,pid), tk=ck===0||ck===1?taskOf(r):''; if(!tk||r.end.slice(0,7)<SET_YM||ck===0&&notBanner(r)) return; (by[tk]=by[tk]||[[],[]])[ck].push(r); });
@@ -6455,7 +6455,7 @@ console.assert(rangeQty({rtitle:'2'})===2 && rangeQty({rtitle:'v+B3종'})===3 &&
   && rangeKind({kind:'이미지영상화'})===1 && costKind({kind:'이미지영상화',rtitle:'섯다 5'})===2 && costKind({kind:'영상',rtitle:'섯다 5'})===1
   && rangeKind({rtitle:'playable'})===3 && rangeKind({kind:'playable'})===3 && costKind({kind:'playable'})===5 && kindText([0,0,0,2,1])==='플레이어블 2종 · 기타 1건' && rangeKind({kind:'플레이어블'})===2 && rangeKind({kind:'인터렉티브'})===2 && rangeKind({rtitle:'인터렉티브 시안'})===2 && rangeKind({rtitle:'명장면 배너 영상화'})===1 && rangeKind({kind:'기타',rtitle:'영상'})===4, '소재 수량·종류 규칙');
 // 같은 업무 영상 2 + 배너 3 → 세트 2 (배너 1 남음) · 샷클락은 안 묶임 · 11월에 끝난 영상은 안 묶임
-{ const t='tasks/1234567890123', b=(kind,rtitle,end)=>[{kind,rtitle,end,text:t}], v=b('영상','2종','2027-01-05'), i=b('이미지','3','2026-12-10'), c=b('이미지','샷클락','2026-12-10'), o=b('영상','가','2026-11-30'), m=videoSets([v,i,c,o]); console.assert(m.get(v[0])===2&&m.get(i[0])===2&&!m.has(c[0])&&!m.has(o[0]),'영상+배너 세트'); }
+{ const t='tasks/1234567890123', b=(kind,rtitle,end)=>[{kind,rtitle,end,text:t}], v=b('영상','2종','2027-02-05'), i=b('이미지','3','2027-01-10'), c=b('이미지','샷클락','2027-01-10'), o=b('영상','가','2026-12-30'), m=videoSets([v,i,c,o]); console.assert(m.get(v[0])===2&&m.get(i[0])===2&&!m.has(c[0])&&!m.has(o[0]),'영상+배너 세트'); }
 // 작업자별 · 프로젝트별 · 월간통계 · 연간통계 — 버튼 네 개 나란히 (12-04 주인님 「월간 통계 연간통계를 빼서 작업자별/ 프로젝트별/ 월간통계 /연간통계 이렇게 볼수잇게」 — 그 전엔 [통계] 안에 월간/연간)
 // 공수 입력 = 작업자별(위) + 프로젝트별(아래) 한 화면 (12-18 주인님 「작업자별 / 프로젝트별 탭을 합치자 · 공수 입력이라고 탭이름 · 작업자별이 위 프로젝트별이 아래」 — 그 전엔 버튼 둘)
 let _grmView = 'input'; // 'input' | 'month' | 'year'
