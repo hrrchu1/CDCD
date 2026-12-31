@@ -822,7 +822,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1231-2</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1231-3</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -3719,7 +3719,7 @@ function renderReviewStats(viewArg,projTbl=''){
 
   wrap.innerHTML = `
 
-    ${!isYearView ? renderStatsMonth(schedCount, workDays, leaveDays, leaveCount, rows, M2b, projTbl) : renderStatsYear(people, M2b)}
+    ${!isYearView ? renderStatsMonth(schedCount, workDays, leaveDays, leaveCount, rows, M2b, projTbl) : yearBtns(statYear())+renderStatsYear(people, M2b, statYear())}
   `;
 }
 
@@ -3742,9 +3742,20 @@ function renderStatsMonth(schedCount, workDays, leaveDays, leaveCount, rows, M2b
 }
 const personCell=p=>`<span style="display:inline-flex;align-items:center;gap:6px">${avChip(p.id,p.name)}${p.name}</span>`;
 
-function renderStatsYear(people, M2b){
-  // 연간은 전부 3월부터 — 매출 대시보드와 같음 (ponytail: 해가 바뀌어 1월부터 봐야 하면 length:12 · i)
-  const months = Array.from({length:10},(_,i)=>({y:CY,m:i+2})), YM=months;
+// 연도 버튼 = 고른 해 표만 (12-31 주인님 「연간 통계에서 년도별로 볼수있는 버튼들 만들어줘 지금은 23년부터 보이니까 너무 길어져서 안좋아」)
+// 고른 해는 이 화면에서만 — 위 달 이동(CY)은 안 바꿈. 달 이동으로 해가 바뀌면 그 해로 돌아감
+let _statY=null;
+const statYear=()=>_statY&&_statY.cy===CY?_statY.y:CY;
+function setStatYear(y){ _statY={cy:CY,y}; renderGRM(); }
+const BAR_YEAR=2026;   // 스케줄표에 막대가 있는 첫 해 — 그 앞 해는 grmAdj.hist
+function yearBtns(Y){
+  const ys=Object.keys(grmAdj?.hist||{}).filter(k=>/^\d{4}$/.test(k)).map(Number); for(let y=BAR_YEAR;y<=Math.max(CY,new Date().getFullYear());y++) ys.push(y);
+  return `<div style="display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap">${[...new Set(ys)].sort((a,b)=>b-a).map(y=>`<button class="grm-vbtn${y===Y?' active':''}" onclick="setStatYear(${y})">${y}년</button>`).join('')}</div>`;
+}
+function renderStatsYear(people, M2b, Y=CY){
+  if(Y<BAR_YEAR) return histTable(Y)+(_isAdmin?U_NOTE:'');
+  // 막대는 2026년 3월부터. 2026년 1~2월은 grmAdj.hist 에 넣은 달만 표에 더함 (12-31 주인님 「26년 1~2월 빠진거는 … 반영해줘야지」)
+  const bar0=Y===BAR_YEAR?2:0, months=Array.from({length:12},(_,m)=>({y:Y,m})).filter(({m})=>m>=bar0||histRows(ymOf(Y,m)).length), YM=months, bm=months.filter(({m})=>m>=bar0);
 
   // 연간 요약 계산
   let yearWorkDays=0, yearLeaveDays=0;
@@ -3764,14 +3775,14 @@ function renderStatsYear(people, M2b){
         <span style="font-size:13px;color:var(--tx3)">총 영업일</span>
       </div>
     </div>
-    ${projTable(`${CY}년 프로젝트별`,YM)}${histTables()}${monthTable(`${CY}년 월별`,YM,_isAdmin?U_NOTE:'')}
-    ${uTitle(`${CY}년 팀원별 제작물`)}<div style="overflow-x:auto"><table style="${T_TABLE}">
-    <thead><tr style="${T_HEAD}">${tTh('순위',true)}${tTh('팀원')}${M2b.slice(2).map(m=>tTh(m)).join('')}${tTh('합계')}${_isAdmin?tTh('외주 환산비',0,'width:110px;'):''}</tr></thead>
+    ${projTable(`${Y}년 프로젝트별`,YM)}${monthTable(`${Y}년 월별`,YM,_isAdmin?U_NOTE:'')}
+    ${uTitle(`${Y}년 팀원별 제작물`)}<div style="overflow-x:auto"><table style="${T_TABLE}">
+    <thead><tr style="${T_HEAD}">${tTh('순위',true)}${tTh('팀원')}${M2b.slice(bar0).map(m=>tTh(m)).join('')}${tTh('합계')}${_isAdmin?tTh('외주 환산비',0,'width:110px;'):''}</tr></thead>
     <tbody>
       ${people.map(p=>{
-          const pm = months.map(({y,m})=>kindSum(monthKindQty(y,m,p.id))); // 달마다 다섯 칸 합
+          const pm = bm.map(({y,m})=>kindSum(monthKindQty(y,m,p.id))); // 달마다 다섯 칸 합
           return {p, pm, total:kindSum(pm)};
-        }).sort((a,b)=>b.total-a.total).map(({p,pm,total},i)=>`<tr style="${T_ROW}">${tTd(total>0?i+1:'-',true)}${tTd(personCell(p))}${pm.map(sc=>tTd(sc||'-')).join('')}${tTd(total||'-',false,true)}${_isAdmin?tTd(manwon(months.reduce((s,{y,m})=>s+personCost(y,m,p.id),0))):''}</tr>`).join('')}
+        }).sort((a,b)=>b.total-a.total).map(({p,pm,total},i)=>`<tr style="${T_ROW}">${tTd(total>0?i+1:'-',true)}${tTd(personCell(p))}${pm.map(sc=>tTd(sc||'-')).join('')}${tTd(total||'-',false,true)}${_isAdmin?tTd(manwon(bm.reduce((s,{y,m})=>s+personCost(y,m,p.id),0))):''}</tr>`).join('')}
     </tbody>
   </table></div>`;
 }
@@ -6263,7 +6274,7 @@ function uTable(title,first,rows,note='',extra=null){
   const has=Object.keys(MM_RATE).length>0, W='width:78px;', WM='width:110px;';
   const head=[[first,'width:130px;'],...TBL_KINDS.map(k=>[k,W]),...(_isAdmin?[['외주 환산비',WM]]:[]),['투입MM',DIV+W],['입력MM',SAME_BG+W],...(_isAdmin?[['내부 비용',SAME_BG+WM],['차액',WM]]:[]),...(extra?[[extra.head,'']]:[])];
   const tr=r=>{
-    const cost=r.q?costSum(r.q):null, na=r.goal!=null&&!has, d=cost!=null&&r.goal!=null&&has?Math.round(cost-r.goal):null;
+    const cost=r.q?costSum(r.q):null, na=r.goal!=null&&!has, d=cost!=null&&r.goal!=null&&has?cost-Math.round(r.goal):null;
     const pm=v=>d?`<span style="color:${d>0?'#F04452':'#3182F6'}">${v}</span>`:v;
     const money=!_isAdmin?['','']:[
       tTd(cost==null?'':`<span title="${COSTS.map(([n,p],i)=>r.q[i]?`${n} ${r.q[i]} × ${p}만`:'').filter(Boolean).join(' + ')}">${manwon(cost)}</span>`),
@@ -6276,16 +6287,18 @@ function uTable(title,first,rows,note='',extra=null){
 }
 // 프로젝트별 공수 = 웹보드 프로젝트들 · 웹보드 소계 · 비웹보드 프로젝트들 · 비웹보드 소계 · 합계. months = [{y,m}…] (한 달이면 월간, 여러 달이면 연간)
 function projTable(title,months,note){
-  const mm={}, q=costZero();
-  months.forEach(({y,m})=>{ Object.entries(projMMOf(y,m)).forEach(([id,v])=>{ const x=mm[id]=mm[id]||[0,0,0]; v.forEach((n,i)=>x[i]+=n); }); wbCostQty(y,m).forEach((n,i)=>q[i]+=n); });
+  const mm={}, q=costZero(), ex={}, bm=months.filter(({y,m})=>!histRows(ymOf(y,m)).length);   // bm = 막대로 세는 달
+  months.forEach(({y,m})=>{ const h=histRows(ymOf(y,m));
+    if(h.length) return h.forEach(r=>{ const x=mm[r.id]=mm[r.id]||[0,0,0], e=ex[r.id]=ex[r.id]||[[0,0,0,0,0,0],costZero()]; x[1]+=r.adj; x[2]+=r.goal; r.cnt.forEach((n,k)=>e[0][k]+=n); r.q.forEach((n,i)=>{ e[1][i]+=n; q[i]+=n; }); });
+    Object.entries(projMMOf(y,m)).forEach(([id,v])=>{ const x=mm[id]=mm[id]||[0,0,0]; v.forEach((n,i)=>x[i]+=n); }); wbCostQty(y,m).forEach((n,i)=>q[i]+=n); });
   const z=()=>[0,0,0,0,0,0], rows=[], tot={label:'합계',type:'sum',cnt:z(),real:0,adj:0,goal:null,q:null};
   [['웹보드',true],['비웹보드',false]].forEach(([g,wb])=>{
     const ps=PROJECTS.filter(p=>mm[p.id]&&isWbProj(p.id)===wb); if(!ps.length) return;
     const sub={label:g+' 소계',type:'sub',cnt:z(),real:0,adj:0,goal:wb?0:null,q:wb?q:null};
     ps.forEach(p=>{
-      const [real,adj,goal]=mm[p.id], cnt=months.reduce((a,{y,m})=>monthKindQty(y,m,null,r=>r.projectId===p.id).map((n,k)=>a[k]+n),z());
+      const [real,adj,goal]=mm[p.id], cnt=bm.reduce((a,{y,m})=>monthKindQty(y,m,null,r=>r.projectId===p.id).map((n,k)=>a[k]+n),ex[p.id]?.[0]||z());
       // 웹보드 프로젝트 줄도 외주 환산비 · 차액 · 판정 채움 (12-04 주인님 「프로젝트별에서도 웹보드는 외주환산비와 차액 판정 다 채워줄래?」 — 그 전엔 소계 줄에만)
-      rows.push({pid:p.id,wb,label:projCell(p),cnt,real,adj,goal:wb?goal:null,q:wb?months.reduce((a,{y,m})=>wbCostQty(y,m,p.id).map((n,i)=>a[i]+n),costZero()):null});
+      rows.push({pid:p.id,wb,label:projCell(p),cnt,real,adj,goal:wb?goal:null,q:wb?bm.reduce((a,{y,m})=>wbCostQty(y,m,p.id).map((n,i)=>a[i]+n),ex[p.id]?.[1]||costZero()):null});
       [sub,tot].forEach(t=>{ cnt.forEach((n,k)=>t.cnt[k]+=n); t.real+=real; t.adj+=adj; }); if(wb) sub.goal+=goal;
     });
     rows.push(sub);
@@ -6353,17 +6366,18 @@ function grmApplyShift(){
 // 지난 해(2023~2025) 프로젝트별 = 웹보드만 (12-31 주인님 「작업이력 참고해서 스케줄표에 이 단가표 만들자」 「2023~2026년 전부」) — 스케줄표에 막대가 없는 해라 수량은 옵시디언 「작업 이력」, 입력MM 은 GRM 에서
 // grmAdj.hist = {연도:[[프로젝트id, 수량 6칸(TBL_KINDS), 비용 수량(COSTS 순서), {사람id:그해 입력% 합}]…]}. 'x' = 지금 팀에 없는 사람 → 단가를 몰라 팀 평균으로
 // 공개 코드에 수량·공수를 안 적으려고 데이터에 둠. grmAdj 안에 넣은 까닭 = 새 칸을 따로 만들면 옛 화면을 띄워 둔 탭이 저장할 때 지워짐
-function histTables(){
+// 키 = 「2025」(그 해 전체) 또는 「2026-01」(막대가 없는 달 — projTable · monthTable 이 그 달에 더함)
+function histRows(k){
   const rt=Object.values(MM_RATE), avg=rt.length?rt.reduce((a,b)=>a+b,0)/rt.length:0;
-  return Object.keys(grmAdj?.hist||{}).filter(y=>+y<=CY).sort((a,b)=>b-a).map(y=>{
-    const sub={label:'웹보드 소계',type:'sub',cnt:[0,0,0,0,0,0],real:null,adj:0,goal:0,q:costZero()};
-    const rows=grmAdj.hist[y].filter(([id])=>PROJECTS.some(p=>p.id===id)).map(([id,cnt,q,mm])=>{
-      const ms=Object.entries(mm).filter(([pid])=>!grmHide(pid)), adj=ms.reduce((a,[,v])=>a+v,0), goal=ms.reduce((a,[pid,v])=>a+v/100*(mmRate(pid)||avg),0);
-      cnt.forEach((n,k)=>sub.cnt[k]+=n); q.forEach((n,k)=>sub.q[k]+=n); sub.adj+=adj; sub.goal+=goal;
-      return {label:projCell(PROJECTS.find(p=>p.id===id)),cnt,real:null,adj,goal,q};
-    });
-    return uTable(`${y}년 프로젝트별`,'프로젝트',[...rows,sub]);
-  }).join('');
+  return (grmAdj?.hist?.[k]||[]).filter(([id])=>PROJECTS.some(p=>p.id===id)).map(([id,cnt,q,mm])=>{
+    const ms=Object.entries(mm).filter(([pid])=>!grmHide(pid));
+    return {id,cnt,q,adj:ms.reduce((a,[,v])=>a+v,0),goal:ms.reduce((a,[pid,v])=>a+v/100*(mmRate(pid)||avg),0)};
+  });
+}
+function histTable(y){
+  const sub={label:'웹보드 소계',type:'sub',cnt:[0,0,0,0,0,0],real:null,adj:0,goal:0,q:costZero()};
+  const rows=histRows(y).map(r=>{ r.cnt.forEach((n,k)=>sub.cnt[k]+=n); r.q.forEach((n,k)=>sub.q[k]+=n); sub.adj+=r.adj; sub.goal+=r.goal; return {...r,label:projCell(PROJECTS.find(p=>p.id===r.id)),real:null}; });
+  return uTable(`${y}년 프로젝트별`,'프로젝트',[...rows,sub]);
 }
 // 연간 월별 = 웹보드 달들 · 웹보드 소계 · 비웹보드 달들 · 비웹보드 소계 · 합계 — 프로젝트별 표와 같은 꼴, 첫 칸만 연월
 // (12-04 주인님 「연간에서 표 3개잖아 나눌필요있음?」 — 그 전엔 웹보드 월별 · 비웹보드 월별 표 따로). 웹보드·비웹보드를 한 줄로 합치진 않음: 금액이 웹보드에만 있어 차액이 틀어짐
@@ -6372,10 +6386,16 @@ function monthTable(title,months,note){
   [['웹보드',true],['비웹보드',false]].forEach(([g,wb])=>{
     const sub={label:g+' 소계',type:'sub',cnt:z(),real:0,adj:0,goal:wb?0:null,q:wb?costZero():null};
     months.forEach(({y,m})=>{
+      const label=`${y}.${String(m+1).padStart(2,'0')}`, h=histRows(ymOf(y,m));
+      if(h.length){ if(!wb) return;   // 막대가 없는 달은 웹보드만 있음
+        const r={label,cnt:z(),real:null,adj:0,goal:0,q:costZero()};
+        h.forEach(x=>{ x.cnt.forEach((n,k)=>r.cnt[k]+=n); x.q.forEach((n,i)=>r.q[i]+=n); r.adj+=x.adj; r.goal+=x.goal; });
+        [sub,tot].forEach(t=>{ r.cnt.forEach((n,k)=>t.cnt[k]+=n); t.adj+=r.adj; }); sub.goal+=r.goal; r.q.forEach((n,i)=>sub.q[i]+=n);
+        return rows.push(r); }
       let real=0, adj=0, goal=0; Object.entries(projMMOf(y,m)).forEach(([id,[a,b,c]])=>{ if(PROJECTS.some(p=>p.id===id)&&isWbProj(id)===wb){ real+=a; adj+=b; goal+=c; } });
       const cnt=monthKindQty(y,m,null,r=>isWebboard(r)===wb), q=wb?wbCostQty(y,m):null;
       [sub,tot].forEach(t=>{ cnt.forEach((n,k)=>t.cnt[k]+=n); t.real+=real; t.adj+=adj; }); if(wb){ sub.goal+=goal; q.forEach((n,i)=>sub.q[i]+=n); }
-      rows.push({label:`${y}.${String(m+1).padStart(2,'0')}`,cnt,real,adj,goal:wb?goal:null,q});
+      rows.push({label,cnt,real,adj,goal:wb?goal:null,q});
     });
     rows.push(sub);
   });
@@ -6428,7 +6448,7 @@ function histApply(){
   const s=localStorage.getItem('cd_hist'); if(!s||!_isAdmin) return;
   localStorage.removeItem('cd_hist');
   let h; try{ h=JSON.parse(s); }catch{ return; }
-  if(!h||!Object.entries(h).every(([y,a])=>/^\d{4}$/.test(y)&&Array.isArray(a)&&a.every(r=>r.length===4&&r[1].length===6&&r[2].length===COSTS.length))) return showToast('지난 해 표 데이터가 이상해서 안 넣었어요','error');
+  if(!h||!Object.entries(h).every(([y,a])=>/^\d{4}(-\d{2})?$/.test(y)&&Array.isArray(a)&&a.every(r=>r.length===4&&r[1].length===6&&r[2].length===COSTS.length))) return showToast('지난 해 표 데이터가 이상해서 안 넣었어요','error');
   grmAdj.hist=h; pushAllToSb(); if(curSubTab===1) renderGRM();
   showToast(`${Object.keys(h).join(' · ')}년 표 넣었어요`);
 }
