@@ -822,7 +822,7 @@ td.cell.leave{border-right-color:transparent}
 
   <div class="page-header" style="flex-direction:column;align-items:flex-start;gap:4px;padding:8px 14px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;width:100%;overflow:hidden">
-      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1231-3</span></div>
+      <div class="nav-logo" style="flex-shrink:0"><b>NHN</b><span> marketing design</span><span style="font-size:11px;opacity:.45;margin-left:6px;font-weight:400">v1231-4</span></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%" id="schedule-btn-row">
       <div class="mnav">
@@ -1747,8 +1747,9 @@ function avChip(pid, name, size){
     :`<span style="font-size:${Math.max(9,Math.round(sz*.45))}px;font-weight:700;color:${ac};line-height:1">${(name||'?').charAt(0)}</span>`;
   return `<span style="width:${sz}px;height:${sz}px;border-radius:50%;overflow:hidden;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;background:${img?'transparent':ac+'22'};vertical-align:middle">${inner}</span>`;
 }
+// 숨긴 팀원의 일정 줄도 늘 들고 있음 — 화면 목록은 getPeople 로 가리고, 통계는 숨긴 사람의 지난 작업까지 셈 (12-31 주인님 「숨김처리해도 계산된 표같은거에는 영향없지?」 「고쳐줘」 — 그 전엔 숨기면 통계에서 빠졌음)
 function rebuildTasks(){
-  tasks = getPeople().map(p=>tasks.find(t=>t.personId===p.id)||{id:'tk_'+p.id, personId:p.id, name:'일정'});
+  tasks = getAllPeople().map(p=>tasks.find(t=>t.personId===p.id)||{id:'tk_'+p.id, personId:p.id, name:'일정'});
 }
 function toggleMemberActive(gid, mid){
   const g=GROUPS.find(g=>g.id===gid); const m=g?.members.find(m=>m.id===mid); if(!m) return;
@@ -1757,7 +1758,7 @@ function toggleMemberActive(gid, mid){
   renderTeamList(); renderTable(); renderStats(); fbPush();
   showToast(m.inactive?'팀원을 숨겼어요 (데이터는 유지)':'팀원을 다시 활성화했어요');
 }
-let tasks = getPeople().map(p=>({id:'tk_'+p.id, personId:p.id, name:'일정'}));
+let tasks = getAllPeople().map(p=>({id:'tk_'+p.id, personId:p.id, name:'일정'}));
 let _filterProjId = null; // 레전드 프로젝트 필터
 let _filterPersonId = null; // 담당자 필터
 let _filterStatus = null; // 상태 필터: null | 'wip' | 'plan' | 'done'
@@ -3679,7 +3680,7 @@ function renderReviewAdmin(){
 function renderReviewStats(viewArg,projTbl=''){
   const wrap = document.getElementById('rv-admin-stats');
   if(!wrap) return;
-  const people = getPeople();
+  const people = getAllPeople();
   const M2b=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
 
   const ym = `${CY}-${String(CM+1).padStart(2,'0')}`;
@@ -3715,7 +3716,7 @@ function renderReviewStats(viewArg,projTbl=''){
       return s + wds.filter(({ds})=>dn(ds)>=dn(lv.start)&&dn(ds)<=dn(lv.end)).length;
     },0);
     return {p, cnt:monthKindQty(CY,CM,p.id), leaveDays:pLeaveDays};
-  });
+  }).filter(({p,cnt})=>!p.inactive||kindSum(cnt)>0);   // 숨긴 팀원은 그 달에 만든 게 있을 때만
 
   wrap.innerHTML = `
 
@@ -3782,7 +3783,7 @@ function renderStatsYear(people, M2b, Y=CY){
       ${people.map(p=>{
           const pm = bm.map(({y,m})=>kindSum(monthKindQty(y,m,p.id))); // 달마다 다섯 칸 합
           return {p, pm, total:kindSum(pm)};
-        }).sort((a,b)=>b.total-a.total).map(({p,pm,total},i)=>`<tr style="${T_ROW}">${tTd(total>0?i+1:'-',true)}${tTd(personCell(p))}${pm.map(sc=>tTd(sc||'-')).join('')}${tTd(total||'-',false,true)}${_isAdmin?tTd(manwon(bm.reduce((s,{y,m})=>s+personCost(y,m,p.id),0))):''}</tr>`).join('')}
+        }).filter(({p,total})=>!p.inactive||total>0).sort((a,b)=>b.total-a.total).map(({p,pm,total},i)=>`<tr style="${T_ROW}">${tTd(total>0?i+1:'-',true)}${tTd(personCell(p))}${pm.map(sc=>tTd(sc||'-')).join('')}${tTd(total||'-',false,true)}${_isAdmin?tTd(manwon(bm.reduce((s,{y,m})=>s+personCost(y,m,p.id),0))):''}</tr>`).join('')}
     </tbody>
   </table></div>`;
 }
@@ -4272,6 +4273,7 @@ function toggleBdManual(key, checked){
 
 function getBdTargets(){
   const targets = []; // [{taskId, ri}]
+  const tks = tasks.filter(t=>getPeople().some(p=>p.id===t.personId));   // 숨긴 팀원의 일정은 한꺼번에 지우기에서 뺌
   const useAll    = document.getElementById('bd-all-chk').checked;
   const useProj   = document.getElementById('bd-proj-chk').checked;
   const usePerson = document.getElementById('bd-person-chk').checked;
@@ -4279,7 +4281,7 @@ function getBdTargets(){
   const useManual = document.getElementById('bd-manual-chk').checked;
 
   if(useAll){
-    tasks.forEach(task=>{
+    tks.forEach(task=>{
       (ranges[task.id]||[]).forEach((_,ri)=>targets.push({taskId:task.id, ri}));
     });
     return targets;
@@ -4300,7 +4302,7 @@ function getBdTargets(){
 
   if(!useProj && !usePerson && !useDate) return [];
 
-  tasks.forEach(task=>{
+  tks.forEach(task=>{
     (ranges[task.id]||[]).forEach((r,ri)=>{
       let match = true;
       if(useProj   && r.projectId !== selProjId) match=false;
@@ -6506,7 +6508,7 @@ function costQty(y,m,keep){
 // 한 사람이 같은 날 막대 n개를 걸었으면 그날 하루를 1/n 씩 나눔 → 한 사람 한 달 최대 1.00 (12-04 주인님 「투입 1.1이 되는거 이상해 제대로 계산해봐바」 — 그 전엔 막대마다 하루씩 다 세서 겹친 날이 두 번 들어감: 8월 22일 ÷ 영업일 20일 = 1.10)
 // 팀장(현희진) 공수는 관리자만 — 팀원 화면에선 팀장 막대·입력MM 을 아예 안 셈 (12-04 주인님 「팀원들은 내 공수는 못보게해줘」「관리자만 현희진 공수 볼수있음」)
 const grmHide=pid=>!_isAdmin&&getAllPeople().find(p=>p.id===pid)?.role==='팀장';
-const grmPeople=()=>getPeople().filter(p=>!grmHide(p.id));
+const grmPeople=()=>getAllPeople().filter(p=>!grmHide(p.id));   // 숨긴 팀원 포함 — 지난 입력MM 이 통계에 남게
 function projPersonDaysOf(y,m){
   const w=getWeekdays(y,m).filter(({ds})=>isWorkDay(ds)), o={}, byP={}; PROJECTS.forEach(p=>{o[p.id]={}});
   tasks.forEach(t=>{ if(!grmHide(t.personId)) (byP[t.personId]=byP[t.personId]||[]).push(...(ranges[t.id]||[]).filter(r=>r.projectId)); });
@@ -6526,7 +6528,7 @@ function projMMOf(y,m){
 // → [{title, head:[칸…], rows:[{cells:[칸…], bold:소계·합계 줄}], note}]
 function yearDashTables(){
   const box=document.createElement('div');
-  box.innerHTML=renderStatsYear(getPeople(),['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월']);
+  box.innerHTML=renderStatsYear(getAllPeople(),['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월']);
   const txt=c=>{ const x=c.cloneNode(true); x.querySelectorAll('span[style*="border-radius:50%"]').forEach(e=>e.remove()); return x.textContent.replace(/\s+/g,' ').trim(); };   // 팀원 칸의 동그란 이니셜(avChip) 빼고 이름만
   return [...box.querySelectorAll('table')].map(t=>{
     const wrap=t.parentElement, nx=wrap.nextElementSibling;
@@ -6588,7 +6590,7 @@ function renderGRM(){
 
   // render
   const grid=document.getElementById('grm-grid');
-  const people=grmPeople();
+  const people=grmPeople().filter(p=>!p.inactive);
 
   let projHtml='';
   {
@@ -6606,7 +6608,7 @@ function renderGRM(){
       const memberEntries=Object.entries(pd).sort((a,b)=>b[1]-a[1]);
       // 각 팀원: 영업일 대비 본인 공수% (20일 중 10일 = 50%)
       const tags=memberEntries.map(([personId,d])=>{
-        const person=people.find(p=>p.id===personId);
+        const person=getAllPeople().find(p=>p.id===personId);
         const pct=totalWD>0?Math.round(d/totalWD*100):0;
         const adjVal=getAdj(personId,proj.id);
         const adjHtml=`<span style="display:inline-flex;align-items:center;gap:4px;margin-left:8px">
@@ -6627,7 +6629,7 @@ function renderGRM(){
       }).join('');
       // 누적 바 (영업일 기준)
       const segments=memberEntries.map(([personId,d])=>{
-        const person=people.find(p=>p.id===personId);
+        const person=getAllPeople().find(p=>p.id===personId);
         const w=totalWD>0?(d/totalWD*100).toFixed(1):0;
         const clr=person?.color||'#94a3b8';
         return `<div class="grm-seg" title="${person?.name}: ${+d.toFixed(1)}일 (${w}%)" style="width:${w}%;background:${clr}"></div>`;
@@ -7390,14 +7392,7 @@ function loadFromSbData(payload){
   if(!PROJECTS.some(p=>p.id==='mktd'||p.name==='마케팅디자인')) PROJECTS.unshift({id:'mktd', name:'마케팅디자인', bar:'#1a1d27'});
   if(payload.GROUPS){
     GROUPS = payload.GROUPS;
-    const people = getPeople();
-    const newTasks = [];
-    people.forEach(p=>{
-      const existing = tasks.find(t=>t.personId===p.id);
-      if(existing) newTasks.push(existing);
-      else newTasks.push({id:'tk_'+p.id, personId:p.id, name:'일정'});
-    });
-    tasks = newTasks;
+    rebuildTasks();
   }
   if(payload.ranges)     ranges     = payload.ranges;
   if(payload.leaves)     leaves     = payload.leaves;
